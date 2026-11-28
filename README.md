@@ -1,4 +1,4 @@
-# Penguin Glacial Empire (v2.7.2)
+# Penguin Glacial Empire (v2.7.3)
 
 An incremental/idle penguin colony game built with HTML5 Canvas, CSS, modular JavaScript, Progressive Web App (PWA) offline support, and a hardened Android WebView wrapper in Kotlin.
 
@@ -12,9 +12,9 @@ An incremental/idle penguin colony game built with HTML5 Canvas, CSS, modular Ja
 │   ├── splash-cutscene.css     # Animated launch splash screen & Glacial Rebirth cutscene styles
 │   └── game.css                # Glacier tab (Ice Castle, Fishing Holes & Colony Wardrobe), responsive polish
 ├── js/
-│   ├── economy.js              # Overflow/NaN-safe economy, Colony Cap, 35% offline rate, Prestige gates, calibrated castle & hole defs
+│   ├── economy.js              # Overflow/NaN-safe economy, Colony Cap, sleep-aware 35% offline rate, Glacial Rebirth gates, calibrated castle & hole defs
 │   ├── game-data.js            # Species, traits, weather, colony speech, tech, 40-perk Aurora pool (1/1 Legendary/Mythic cap), achievements & lore
-│   ├── wardrobe.js             # 6-Rebirth Ultra-Prestige Frost Essence Colony Wardrobe, Emperor Crown exclusion, per-species mixing & hat vectors
+│   ├── wardrobe.js             # 6-Rebirth Glacial Rebirth Frost Essence Colony Wardrobe, Emperor Crown exclusion, per-species mixing & hat vectors
 │   ├── milestone-engine.js     # Deterministic priority-scored Next Milestone compass, permanent/run lifecycles & progressive tab reveal
 │   ├── polar-synergy.js        # Single-source Weather × Species × timed 30s Hotspot Hole (5–7m cadence) stacking math & stable 4-rule hole routing
 │   ├── sky-events.js           # Rare standalone top-20% Shooting Stars (3–4.5m) & Ice Krill Swarms (4–6m)

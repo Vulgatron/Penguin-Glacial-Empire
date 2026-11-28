@@ -488,6 +488,21 @@
         highestDPS: safeNum(src.highestDPS, 0, 0, maxSafe),
         weatherIndex: safeInt(src.weatherIndex, 0, 0, weatherCount - 1),
         weatherTimer: safeNum(src.weatherTimer, weatherCycleSec, 1, weatherCycleSec),
+        auroraEventTimer: (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer > 0)
+          ? safeNum(
+              src.auroraEventTimer,
+              Economy && Economy.calculateAuroraIntervalSec ? Economy.calculateAuroraIntervalSec(tech.aurora_coils) : 540,
+              1,
+              Economy && Economy.calculateAuroraIntervalSec ? Economy.calculateAuroraIntervalSec(tech.aurora_coils) : 540
+            )
+          : null,
+        paradeCountdownSec: (typeof src.paradeCountdownSec === 'number' && Number.isFinite(src.paradeCountdownSec) && src.paradeCountdownSec > 0)
+          ? safeNum(src.paradeCountdownSec, 900, 1, 900)
+          : null,
+        hotspotCooldownTimer: (typeof src.hotspotCooldownTimer === 'number' && Number.isFinite(src.hotspotCooldownTimer) && src.hotspotCooldownTimer > 0)
+          ? safeNum(src.hotspotCooldownTimer, 360, 1, 420)
+          : null,
+        hotspotRotationEpoch: safeInt(src.hotspotRotationEpoch, 0, 0, 1e9),
         speechLog,
         speechLogExpanded,
         lastColonySpeechEndedAt: safeNum(src.lastColonySpeechEndedAt, 0, 0, safeNow),

@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.penguinglacialempire.wknpza"
     minSdk = 24
     targetSdk = 36
-    versionCode = 18
-    versionName = "2.7.2"
+    versionCode = 19
+    versionName = "2.7.3"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

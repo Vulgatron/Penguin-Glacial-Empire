@@ -43,6 +43,12 @@
   const OFFLINE_MIN_ELAPSED_SECONDS = 10;
   const OFFLINE_MIN_FISH_THRESHOLD = 5;
 
+  // Active penguin sleep behavior parameters mirrored in offline fishing calculation
+  const SLEEP_AVG_NAP_SEC = 7.4;                    // ~6.0s sleepTimer (4.2-7.8s) + ~1.4s cozy spot walk
+  const SLEEP_AVG_COOLDOWN_SEC = 42.0;              // Mean of 26-58s sleepCooldown after waking
+  const SLEEP_BASE_CHANCE = 0.14;                   // 14% depot delivery sleep roll
+  const SLEEP_LAZY_BONUS_CHANCE = 0.12;             // +12% extra sleep roll for Lazy trait penguins
+
   const GOLDEN_FISH_BASE_COOLDOWN_MIN = 360;        // 6-9 min rare Golden Fish cadence
   const GOLDEN_FISH_BASE_COOLDOWN_SPAN = 180;
   const GOLDEN_FISH_BOOST_MULTIPLIER = 2.0;
@@ -546,6 +552,29 @@
   }
 
   /**
+   * Computes the expected active fishing duty factor (0 < factor <= 1) accounting for
+   * penguin nap cycles (sleep timer, post-nap cooldown, Lazy trait share, and the colony-wide
+   * concurrent sleeper cap) so offline earnings mirror active colony fishing cadence.
+   */
+  function calculateSleepDutyFactor(params = {}) {
+    const tripSeconds = Math.max(1.0, sanitizeFiniteNumber(params.tripSeconds, 10, 1, 3600));
+    const lazyFraction = sanitizeFiniteNumber(params.lazyFraction, 0, 0, 1);
+    const visibleColonyCount = sanitizeInteger(params.visibleColonyCount, 1, 1, 100);
+
+    const effectiveSleepChance = Math.max(
+      0.01,
+      Math.min(0.95, SLEEP_BASE_CHANCE + SLEEP_LAZY_BONUS_CHANCE * lazyFraction)
+    );
+    const avgActiveBetweenNaps = SLEEP_AVG_COOLDOWN_SEC + (tripSeconds / effectiveSleepChance);
+    const unconstrainedSleepFrac = SLEEP_AVG_NAP_SEC / (SLEEP_AVG_NAP_SEC + avgActiveBetweenNaps);
+
+    const maxConcurrentSleepers = Math.max(1, Math.min(3, Math.floor(visibleColonyCount / 4)));
+    const colonyCapSleepFrac = maxConcurrentSleepers / visibleColonyCount;
+    const effectiveSleepFrac = Math.max(0, Math.min(0.45, Math.min(unconstrainedSleepFrac, colonyCapSleepFrac)));
+    return 1 - effectiveSleepFrac;
+  }
+
+  /**
    * Computes offline earnings with clock rollback guard and 24h full + diminishing returns up to 7d.
    */
   function calculateOfflineEarnings(params) {
@@ -716,6 +745,10 @@
     OFFLINE_DIMINISHING_FACTOR,
     OFFLINE_MIN_ELAPSED_SECONDS,
     OFFLINE_MIN_FISH_THRESHOLD,
+    SLEEP_AVG_NAP_SEC,
+    SLEEP_AVG_COOLDOWN_SEC,
+    SLEEP_BASE_CHANCE,
+    SLEEP_LAZY_BONUS_CHANCE,
     GOLDEN_FISH_BASE_COOLDOWN_MIN,
     GOLDEN_FISH_BASE_COOLDOWN_SPAN,
     GOLDEN_FISH_BOOST_MULTIPLIER,
@@ -749,6 +782,7 @@
     calculateBulkPenguinPurchase,
     calculateTechCost,
     calculateBulkTechPurchase,
+    calculateSleepDutyFactor,
     calculateOfflineEarnings,
     computeGoldenFishCooldownStep,
     computeGoldenFishNextCooldown,

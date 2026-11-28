@@ -217,30 +217,30 @@
   // Ordered newest-first; contains only the current update notice so launch alerts stay focused
   const APP_FEATURE_RELEASES = [
     {
-      id: '2026-11-update-v272',
-      version: '2.7.2',
-      title: "What's New in Update 2.7.2",
-      subtitle: 'Long-haul idle rebalance, scaling Colony Cap, 30s rare Hotspot windows, 40 Aurora Perks with 1/1 Legendary & Mythic caps, Prestige gates for Fishing Holes & Wardrobe, and Daily Goals banner fix!',
+      id: '2026-11-update-v273',
+      version: '2.7.3',
+      title: "What's New in Update 2.7.3",
+      subtitle: 'Hotspots restored on unlocked fishing holes, paused cross-launch Parade & Aurora timers, unified Glacial Rebirth naming, and sleep-aware offline fishing!',
       features: [
         {
-          icon: '⚖️',
-          title: 'Multi-Day Rebalance & Scaling Colony Cap',
-          desc: 'Slower colony collection, 35% offline idle rate, rebalanced Frosted Citadel tiers, and a scaling Colony Cap (15 base + 5 per Glacier Lv + 10 per Rebirth) create a rewarding multi-day progression arc.'
+          icon: '⭐',
+          title: 'Hotspots Restored (Unlocked Holes Only)',
+          desc: 'Fixed the timed 30-second Hotspot display and ensured Hotspots strictly spawn and highlight only on fishing holes you have currently unlocked.'
         },
         {
-          icon: '✨',
-          title: '40 Aurora Perks & 1/1 High-Tier Caps',
-          desc: 'Added 12 new perks, tuned Aurora Blessings to every 9 minutes with softer Resonance Coils, and capped Legendary & Mythic perks at 1 each—duplicate rolls now grant instant fish bursts (+120s / +240s DPS).'
+          icon: '⏱️',
+          title: 'Paused Timers Across Launches',
+          desc: 'Penguin Parade, Aurora Perks, and Hotspot cooldown timers now pause cleanly whenever you leave the game and resume right where you left off on relaunch.'
         },
         {
-          icon: '🔥',
-          title: 'Rare 30-Second Hotspots & Standalone Sky Events',
-          desc: 'One glowing Hotspot now appears for 30 seconds every 5–7 minutes, while Shooting Stars, Krill Swarms, and Golden Fish are rarer standalone catches (with Sky Combo removed).'
+          icon: '💎',
+          title: 'Glacial Rebirth Naming Unification',
+          desc: 'Renamed all remaining Prestige labels to Glacial Rebirth across the app and updated the navigation tab to Rebirth while preserving Frost Essence and all saves.'
         },
         {
-          icon: '🕳️',
-          title: 'Prestige Unlock Gates & Daily Banner Fix',
-          desc: 'Additional Fishing Holes now unlock after 5 Rebirths, the Colony Wardrobe unlocks after 6 Rebirths (with Emperors keeping their native crown), and tapping the Daily Goals banner jumps straight to Goals.'
+          icon: '😴',
+          title: 'Sleep-Aware Offline Fishing',
+          desc: 'Offline idle earnings now mirror active penguin fishing (including sleep pauses) at the 35% offline rate with permanent owned perks active—no weather spikes or offline Aurora perk triggers.'
         }
       ]
     }

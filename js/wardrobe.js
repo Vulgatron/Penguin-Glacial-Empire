@@ -13,7 +13,7 @@
   const WARDROBE_MIN_REBIRTHS = 6;
   const EMPEROR_BLOCKED_HATS = new Set(['star_crown']);
 
-  // Ultra-Prestige Frost Essence Cosmetic Wardrobe (Purely Visual • Resets on Rebirth • Never Achievement-Locked)
+  // Glacial Rebirth Frost Essence Cosmetic Wardrobe (Purely Visual • Resets on Rebirth • Never Achievement-Locked)
   const WARDROBE_ITEMS = [
     {
       id: 'none',

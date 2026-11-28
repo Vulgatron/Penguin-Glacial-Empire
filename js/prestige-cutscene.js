@@ -287,7 +287,7 @@
       overlay.id = 'prestige-cutscene-overlay';
       overlay.setAttribute('role', 'dialog');
       overlay.setAttribute('aria-modal', 'true');
-      overlay.setAttribute('aria-label', 'Glacial Rebirth Prestige Sequence');
+      overlay.setAttribute('aria-label', 'Glacial Rebirth Sequence');
 
       const skyStops = cfg.atmosphere === 'blizzard'
         ? ['#020c1f', '#0a294d', '#124675']
@@ -437,7 +437,7 @@
           </div>
         </div>
 
-        <button type="button" class="prestige-cs-skip-btn" id="${prefix}SkipBtn" aria-label="Skip prestige cutscene">Skip &gt;&gt;</button>
+        <button type="button" class="prestige-cs-skip-btn" id="${prefix}SkipBtn" aria-label="Skip Glacial Rebirth cutscene">Skip &gt;&gt;</button>
       `;
 
       document.body.appendChild(overlay);

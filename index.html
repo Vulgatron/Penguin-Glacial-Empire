@@ -277,7 +277,7 @@
 
     <!-- Safe-Area Version Footer -->
     <footer class="splash-footer">
-      <span id="splash-version-label" class="splash-version-pill">v2.7.2</span>
+      <span id="splash-version-label" class="splash-version-pill">v2.7.3</span>
     </footer>
   </div>
 
@@ -353,7 +353,7 @@
         <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="glacier" data-ios-haptic-label="1">🏰 Glacier</label>
         <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="daily" data-ios-haptic-label="1">🎯 Daily <span id="daily-tab-dot" class="tab-badge-dot" style="display:none;"></span></label>
         <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="log" data-ios-haptic-label="1">💬 Log <span id="log-tab-dot" class="tab-badge-dot" style="display:none;"></span></label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="prestige" data-ios-haptic-label="1">✨ Prestige</label>
+        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="prestige" data-ios-haptic-label="1">✨ Rebirth</label>
         <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="stats" data-ios-haptic-label="1">📊 Stats</label>
         <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="settings" data-ios-haptic-label="1">⚙️ Settings</label>
       </div>
@@ -437,7 +437,7 @@
         While you were resting, your loyal penguin colony kept diving through the ice sheets!
       </p>
       <div style="background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent-cyan); border-radius: 16px; padding: 12px; width: 100%;">
-        <div id="offline-rate-caption" style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">Fish Banked (35% Idle Rate • Up to 24h Full + 7d Cap)</div>
+        <div id="offline-rate-caption" style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">Fish Banked (35% Active Rate w/ Sleep • No Weather/Perks Offline • 24h Full + 7d Cap)</div>
         <div style="font-size: 22px; font-weight: 900; color: var(--accent-gold);" id="offline-fish-val">+0 🐟</div>
       </div>
       <label class="prestige-btn" id="offline-claim-btn" role="button" tabindex="0" data-ios-haptic-label="1" style="width: 100%; touch-action: manipulation;">Claim Catch</label>
@@ -1097,7 +1097,16 @@
       }
 
       getActiveHotspotHoleId() {
-        if (this.hotspotHoleId !== null && this.hotspotHoleId !== undefined && (this.hotspotActiveTimer || 0) > 0) {
+        const minHoles = CoreEconomy ? CoreEconomy.MIN_FISHING_HOLES : 3;
+        const maxHoles = CoreEconomy ? CoreEconomy.MAX_FISHING_HOLES : 6;
+        const unlockedCount = Math.max(minHoles, Math.min(maxHoles, Math.floor(Number(this.fishingHolesUnlocked) || minHoles)));
+        if (
+          this.hotspotHoleId !== null &&
+          this.hotspotHoleId !== undefined &&
+          this.hotspotHoleId >= 1 &&
+          this.hotspotHoleId <= unlockedCount &&
+          (this.hotspotActiveTimer || 0) > 0
+        ) {
           return this.hotspotHoleId;
         }
         return null;
@@ -1107,7 +1116,7 @@
         this.hotspotHoleId = null;
         this.hotspotActiveTimer = 0;
         this.hotspotSurgeTimer = 0;
-        if (resetCooldown) {
+        if (resetCooldown || !(Number.isFinite(this.hotspotCooldownTimer) && this.hotspotCooldownTimer > 0)) {
           this.hotspotCooldownTimer = CorePolarSynergy
             ? CorePolarSynergy.rollHotspotCooldownSec()
             : 360;
@@ -1118,10 +1127,11 @@
         if (incrementEpoch) {
           this.weatherRotationEpoch = (this.weatherRotationEpoch || 0) + 1;
         }
-        // In v2.7.2, Hotspots are timed 30s windows managed by stepHotspotLifecycle.
-        // Only validate bounds if a Hotspot is currently active.
-        const unlockedCount = Math.max(3, Math.min(6, Math.floor(Number(this.fishingHolesUnlocked) || 3)));
-        if (this.hotspotHoleId !== null && (this.hotspotHoleId > unlockedCount || (this.hotspotActiveTimer || 0) <= 0)) {
+        // Hotspots are timed 30s windows managed by stepHotspotLifecycle and strictly restricted to unlocked holes.
+        const minHoles = CoreEconomy ? CoreEconomy.MIN_FISHING_HOLES : 3;
+        const maxHoles = CoreEconomy ? CoreEconomy.MAX_FISHING_HOLES : 6;
+        const unlockedCount = Math.max(minHoles, Math.min(maxHoles, Math.floor(Number(this.fishingHolesUnlocked) || minHoles)));
+        if (this.hotspotHoleId !== null && (this.hotspotHoleId < 1 || this.hotspotHoleId > unlockedCount || (this.hotspotActiveTimer || 0) <= 0)) {
           this.clearActiveHotspot(false);
         }
         return this.getActiveHotspotHoleId();
@@ -1313,7 +1323,36 @@
         const diveSec = Math.max(0.75, (sp.diveTime * diveTimeScale) / Math.max(0.1, diveRate));
 
         const tripSeconds = Math.max(2.2, (expectedLegSec * 2) + 0.5 + diveSec + 0.6);
-        const dps = (perPenguinTripYield / tripSeconds) * pData.count;
+        let sleepDutyFactor = 1.0;
+        if (persistentOnly) {
+          // Offline fishing mirrors active colony behavior including penguin sleep pauses,
+          // while strictly excluding weather bonuses, transient boosts, and offline perk triggers.
+          const lazyCount = (pData.traitCounts && Number.isFinite(pData.traitCounts.lazy))
+            ? Math.max(0, pData.traitCounts.lazy)
+            : 0;
+          const lazyFraction = pData.count > 0 ? Math.min(1, lazyCount / pData.count) : 0;
+          const visibleColonyCount = Math.max(
+            1,
+            PENGUIN_SPECIES.reduce((acc, s) => {
+              const cnt = (this.penguins[s.id] && this.penguins[s.id].count) || 0;
+              return acc + Math.min(MAX_VISIBLE_PER_COLONY, Math.max(0, cnt));
+            }, 0)
+          );
+          if (CoreEconomy && typeof CoreEconomy.calculateSleepDutyFactor === 'function') {
+            sleepDutyFactor = CoreEconomy.calculateSleepDutyFactor({
+              tripSeconds,
+              lazyFraction,
+              visibleColonyCount
+            });
+          } else {
+            const effChance = 0.14 + 0.12 * lazyFraction;
+            const rawSleep = 7.4 / (7.4 + 42.0 + tripSeconds / effChance);
+            const capSleep = Math.max(1, Math.min(3, Math.floor(visibleColonyCount / 4))) / visibleColonyCount;
+            sleepDutyFactor = 1 - Math.min(0.45, Math.min(rawSleep, capSleep));
+          }
+        }
+
+        const dps = (perPenguinTripYield / tripSeconds) * pData.count * sleepDutyFactor;
         return {
           speciesId: sp.id,
           name: sp.name,
@@ -1321,6 +1360,7 @@
           accentColor: sp.accentColor || '#38bdf8',
           count: pData.count,
           tripSeconds,
+          sleepDutyFactor,
           perPenguinTripYield,
           dps,
           fishPerMin: dps * 60
@@ -1681,6 +1721,24 @@
           highestDPS: this.highestDPS,
           weatherIndex: this.weatherIndex,
           weatherTimer: this.weatherTimer,
+          auroraEventTimer: Math.max(
+            1,
+            Math.min(
+              this.auroraEventInterval || 540,
+              Math.ceil(Number(this.auroraEventTimer) || (this.auroraEventInterval || 540))
+            )
+          ),
+          paradeCountdownSec: (typeof paradeController !== 'undefined' && paradeController && Number.isFinite(paradeController.countdownSec) && paradeController.countdownSec > 0)
+            ? Math.max(1, Math.min(paradeController.intervalSec || 900, Math.ceil(paradeController.countdownSec)))
+            : (Number.isFinite(this.savedParadeCountdownSec) && this.savedParadeCountdownSec > 0
+                ? Math.max(1, Math.min(900, Math.ceil(this.savedParadeCountdownSec)))
+                : null),
+          hotspotCooldownTimer: (this.getActiveHotspotHoleId() !== null)
+            ? null
+            : (Number.isFinite(this.hotspotCooldownTimer) && this.hotspotCooldownTimer > 0
+                ? Math.max(1, Math.min(420, Math.ceil(this.hotspotCooldownTimer)))
+                : null),
+          hotspotRotationEpoch: Math.max(0, Math.floor(Number(this.hotspotRotationEpoch) || 0)),
           speechLog: this.speechLog,
           speechLogExpanded: this.speechLogExpanded,
           lastColonySpeechEndedAt: this.lastColonySpeechEndedAt,
@@ -1964,11 +2022,48 @@
             : (CoreMilestoneEngine ? CoreMilestoneEngine.evaluateUnlockedTabs(this) : ['penguins', 'stats', 'settings']);
           this.showAllTabs = Boolean(data.showAllTabs);
           this.milestoneBarExpanded = Boolean(data.milestoneBarExpanded);
-          this.clearActiveHotspot(true);
+
+          // Clear any active 30s Hotspot window on reload, while restoring a paused Hotspot cooldown
+          this.hotspotHoleId = null;
+          this.hotspotActiveTimer = 0;
+          this.hotspotSurgeTimer = 0;
+          this.hotspotRotationEpoch = Math.max(0, Math.floor(Number(data.hotspotRotationEpoch) || 0));
+          if (typeof data.hotspotCooldownTimer === 'number' && Number.isFinite(data.hotspotCooldownTimer) && data.hotspotCooldownTimer > 0) {
+            const maxHsCd = CorePolarSynergy ? CorePolarSynergy.HOTSPOT_COOLDOWN_MAX_SEC : 420;
+            this.hotspotCooldownTimer = Math.max(1, Math.min(maxHsCd, data.hotspotCooldownTimer));
+          } else {
+            this.hotspotCooldownTimer = CorePolarSynergy
+              ? CorePolarSynergy.rollHotspotCooldownSec()
+              : 360;
+          }
+
+          // Restore paused Aurora Perks countdown across launches (never ticked offline)
           this.auroraEventInterval = CoreEconomy
             ? CoreEconomy.calculateAuroraIntervalSec(this.tech.aurora_coils)
             : Math.max(420, 540 - (this.tech.aurora_coils || 0));
-          this.auroraEventTimer = Math.min(this.auroraEventInterval, Math.max(30, this.auroraEventTimer || this.auroraEventInterval));
+          if (typeof data.auroraEventTimer === 'number' && Number.isFinite(data.auroraEventTimer) && data.auroraEventTimer > 0) {
+            this.auroraEventTimer = Math.max(1, Math.min(this.auroraEventInterval, data.auroraEventTimer));
+          } else {
+            this.auroraEventTimer = this.auroraEventInterval;
+          }
+          const loadedAuroraCountdownEl = document.getElementById('aurora-countdown');
+          if (loadedAuroraCountdownEl && typeof formatWeatherCountdown === 'function') {
+            loadedAuroraCountdownEl.textContent = formatWeatherCountdown(this.auroraEventTimer);
+          }
+
+          // Restore paused Penguin Parade countdown across launches (never ticked offline)
+          if (typeof data.paradeCountdownSec === 'number' && Number.isFinite(data.paradeCountdownSec) && data.paradeCountdownSec > 0) {
+            const paradeMax = (typeof paradeController !== 'undefined' && paradeController && paradeController.intervalSec)
+              ? paradeController.intervalSec
+              : (CoreParade ? CoreParade.PARADE_INTERVAL_SEC : 900);
+            const restoredParadeSec = Math.max(1, Math.min(paradeMax, data.paradeCountdownSec));
+            this.savedParadeCountdownSec = restoredParadeSec;
+            if (typeof paradeController !== 'undefined' && paradeController) {
+              paradeController.countdownSec = restoredParadeSec;
+            }
+          } else {
+            this.savedParadeCountdownSec = null;
+          }
 
           this._getPersistenceController().markLoaded(this.buildSavePayload());
 
@@ -3793,7 +3888,8 @@
 
         const isOfflineOrWhatsNewBlocking = (typeof isModalBlockingAurora === 'function') && isModalBlockingAurora();
         const isSplashActiveNow = typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive;
-        if (!state.isAuroraModalOpen && !state.isAuroraAlertActive && !isOfflineOrWhatsNewBlocking) {
+        const isDocumentHiddenNow = typeof document !== 'undefined' && document.hidden;
+        if (!state.isAuroraModalOpen && !state.isAuroraAlertActive && !isOfflineOrWhatsNewBlocking && !isSplashActiveNow && !isDocumentHiddenNow) {
           const targetInterval = CoreEconomy
             ? CoreEconomy.calculateAuroraIntervalSec(state.tech.aurora_coils)
             : Math.max(420, 540 - (state.tech.aurora_coils || 0));
@@ -3814,26 +3910,36 @@
           }
         }
 
-        // Timed 30-second Single-Hotspot Window (spawns every 5-7 min)
+        // Timed 30-second Single-Hotspot Window (spawns every 5-7 min, strictly on currently unlocked holes)
         if (CorePolarSynergy && typeof CorePolarSynergy.stepHotspotLifecycle === 'function') {
-          const unlockedHoleIds = FISHING_HOLES.map(h => h.id);
-          const hsStep = CorePolarSynergy.stepHotspotLifecycle({
-            dt,
-            hotspotHoleId: state.hotspotHoleId,
-            hotspotActiveTimer: state.hotspotActiveTimer,
-            hotspotCooldownTimer: state.hotspotCooldownTimer,
-            hotspotRotationEpoch: state.hotspotRotationEpoch,
-            weatherId: state.getCurrentWeather().id,
-            unlockedHoleIds,
-            isBlocked: isOfflineOrWhatsNewBlocking || state.isAuroraModalOpen || isSplashActiveNow || (typeof document !== 'undefined' && document.hidden)
-          });
-          state.hotspotHoleId = hsStep.hotspotHoleId;
-          state.hotspotActiveTimer = hsStep.hotspotActiveTimer;
-          state.hotspotCooldownTimer = hsStep.hotspotCooldownTimer;
-          state.hotspotRotationEpoch = hsStep.hotspotRotationEpoch;
+          const minHoles = CoreEconomy ? CoreEconomy.MIN_FISHING_HOLES : 3;
+          const maxHoles = CoreEconomy ? CoreEconomy.MAX_FISHING_HOLES : 6;
+          const unlockedCount = Math.max(minHoles, Math.min(maxHoles, Math.floor(Number(state.fishingHolesUnlocked) || minHoles)));
+          const unlockedHoleIds = FISHING_HOLES
+            .filter(h => h && Number.isFinite(Number(h.id)) && h.id >= 1 && h.id <= unlockedCount)
+            .map(h => h.id);
+          const isHotspotBlocked = isOfflineOrWhatsNewBlocking || state.isAuroraModalOpen || state.isAuroraAlertActive || isSplashActiveNow || isDocumentHiddenNow;
+          const hsStep = CorePolarSynergy.stepHotspotLifecycle(
+            {
+              holeId: state.hotspotHoleId,
+              activeTimer: state.hotspotActiveTimer,
+              cooldownTimer: state.hotspotCooldownTimer,
+              surgeTimer: state.hotspotSurgeTimer,
+              rotationEpoch: state.hotspotRotationEpoch
+            },
+            isHotspotBlocked ? 0 : dt,
+            {
+              weatherId: state.getCurrentWeather().id,
+              unlockedHoleIds: unlockedHoleIds.length > 0 ? unlockedHoleIds : [1, 2, 3]
+            }
+          );
+          state.hotspotHoleId = hsStep.holeId;
+          state.hotspotActiveTimer = hsStep.activeTimer;
+          state.hotspotCooldownTimer = hsStep.cooldownTimer;
+          state.hotspotSurgeTimer = hsStep.surgeTimer;
+          state.hotspotRotationEpoch = hsStep.rotationEpoch;
 
-          if (hsStep.activated) {
-            state.hotspotSurgeTimer = 0;
+          if (hsStep.spawned) {
             const newHole = FISHING_HOLES.find(h => h.id === state.hotspotHoleId);
             if (newHole) {
               spawnHoleRipple(newHole, 'rgba(254, 240, 138, 0.96)');
@@ -3841,8 +3947,10 @@
             if (typeof sound.playMilestoneChime === 'function') {
               sound.playMilestoneChime();
             }
+            const hsProfile = CorePolarSynergy.getWeatherSynergyProfile(state.getCurrentWeather().id);
+            const hsBonusPct = Math.round(((hsProfile && hsProfile.hotspotBaseBonus) || 0.50) * 100);
             showToast(
-              `⭐ Hotspot Active at ${newHole ? newHole.name : 'Fishing Hole'}! (+50% catch for ${CorePolarSynergy.HOTSPOT_ACTIVE_DURATION_SEC}s)`,
+              `⭐ Hotspot Active at ${newHole ? newHole.name : 'Fishing Hole'}! (+${hsBonusPct}% catch for ${CorePolarSynergy.HOTSPOT_ACTIVE_DURATION_SEC}s)`,
               '⭐',
               { category: 'weather', durationMs: 4400 }
             );
@@ -3878,7 +3986,7 @@
         sound.setWeather(state.getCurrentWeather().id);
 
         // Debounced routine autosave (~15s interval, skips unchanged state)
-        if ((typeof document === 'undefined' || !document.hidden) && (now - lastAutoSavePerfNow > 15000)) {
+        if (!isDocumentHiddenNow && (now - lastAutoSavePerfNow > 15000)) {
           lastAutoSavePerfNow = now;
           state.lastSaveTime = Date.now();
           state.save({ routine: true });
@@ -3891,8 +3999,8 @@
         const isSkyEventsBlocked = isOfflineOrWhatsNewBlocking ||
           state.isAuroraModalOpen ||
           state.isAuroraAlertActive ||
-          (typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive) ||
-          (typeof document !== 'undefined' && document.hidden);
+          isSplashActiveNow ||
+          isDocumentHiddenNow;
 
         if (paradeController) {
           paradeController.update(dt, {
@@ -3900,7 +4008,7 @@
             width,
             height,
             visibleBottomY: visibleBottomYNow,
-            isPaused: typeof document !== 'undefined' && document.hidden,
+            isPaused: isDocumentHiddenNow || isSplashActiveNow,
             isBlocked: isOfflineOrWhatsNewBlocking || state.isAuroraModalOpen || state.isAuroraAlertActive || visibleBottomYNow <= 0,
             releaseSlot,
             onParadeStart: (info) => {
@@ -5508,7 +5616,7 @@
         glacier: '🏰 Glacier Sanctuary',
         daily: '🎯 Daily Objectives',
         log: '💬 Colony Log',
-        prestige: '✨ Prestige'
+        prestige: '✨ Rebirth'
       };
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -6326,7 +6434,7 @@
               <div class="glacier-card-header">
                 <div class="glacier-card-title-group">
                   <div class="glacier-card-title">🎩 Colony Wardrobe</div>
-                  <div class="glacier-card-sub">Ultra-Prestige penguin hats &amp; accessories bought with Frost Essence</div>
+                  <div class="glacier-card-sub">Glacial Rebirth penguin hats &amp; accessories bought with Frost Essence</div>
                 </div>
                 <span class="glacier-tier-pill">🔒 Locked</span>
               </div>
@@ -6372,7 +6480,7 @@
               <div class="glacier-card-header">
                 <div class="glacier-card-title-group">
                   <div class="glacier-card-title">🎩 Colony Wardrobe</div>
-                  <div class="glacier-card-sub">Ultra-Prestige penguin hats &amp; accessories bought with Frost Essence</div>
+                  <div class="glacier-card-sub">Glacial Rebirth penguin hats &amp; accessories bought with Frost Essence</div>
                 </div>
                 <span class="glacier-tier-pill">${unlockedSet.size}/${CoreWardrobe.WARDROBE_ITEMS.length} Owned</span>
               </div>
@@ -6675,7 +6783,7 @@
           </p>
           <div style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px; text-align: left; font-size: 11px; line-height: 1.4; color: #fde68a;">
             🛡️ <strong>Perk Preservation Rule:</strong>
-            All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong>, which remain active across all prestige cycles.
+            All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong>, which remain active across all Glacial Rebirth cycles.
             <div style="margin-top: 4px; font-weight: 700; color: #ffffff;">
               Currently Preserved: ${preservedCount} Legendary/Mythic Perk${preservedCount === 1 ? '' : 's'}
             </div>
@@ -6737,7 +6845,7 @@
               <div style="font-size: 11px; color: #94a3b8; margin-top: 2px; line-height: 1.35;">
                 ${state.totalRebirths > 0
                   ? 'Future Glacial Rebirths will appear here with date, essence gained, and shelf milestones.'
-                  : 'Perform a Glacial Rebirth in the Prestige tab to record dates & Frost Essence milestones here.'}
+                  : 'Perform a Glacial Rebirth in the Rebirth tab to record dates & Frost Essence milestones here.'}
               </div>
             </div>
           `;
@@ -7757,7 +7865,7 @@
                 })
               : {
                   earned: ((resumeNow - awayStart) / 1000 > 10)
-                    ? Math.floor(offlineBaseDps * Math.min(86400, (resumeNow - awayStart) / 1000) * (2 / 3))
+                    ? Math.floor(offlineBaseDps * Math.min(86400, (resumeNow - awayStart) / 1000) * 0.35)
                     : 0,
                   rawElapsedSec: (resumeNow - awayStart) / 1000,
                   clockMovedBackward: resumeNow < awayStart

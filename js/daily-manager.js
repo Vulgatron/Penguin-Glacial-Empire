@@ -416,8 +416,8 @@
         const isConsecutive = this.isConsecutiveCycleDay(this.lastStreakDateKey, cycleKey);
         if (isConsecutive) {
           this.streakCount = (this.streakCount || 0) + 1;
-          const bonusGain = 2;
-          this.permanentFishBonusPct = (this.permanentFishBonusPct || 0) + bonusGain;
+          const bonusGain = this.streakCount <= 30 ? 2 : (this.streakCount <= 100 ? 1 : 0.5);
+          this.permanentFishBonusPct = Math.round(((this.permanentFishBonusPct || 0) + bonusGain) * 10) / 10;
           streakToast = `🔥 ${this.streakCount}-Day Streak! +${bonusGain}% Permanent Fish Bonus (+${this.permanentFishBonusPct}% total)!`;
         } else {
           this.streakCount = 1;

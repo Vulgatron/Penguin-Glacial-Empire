@@ -217,30 +217,30 @@
   // Ordered newest-first; contains only the current update notice so launch alerts stay focused
   const APP_FEATURE_RELEASES = [
     {
-      id: '2026-11-update-v273',
-      version: '2.7.3',
-      title: "What's New in Update 2.7.3",
-      subtitle: 'Hotspots restored on unlocked fishing holes, paused cross-launch Parade & Aurora timers, unified Glacial Rebirth naming, and sleep-aware offline fishing!',
+      id: '2026-11-update-v280',
+      version: '2.8.0',
+      title: 'Update 2.8.0 — The Great Rebalancing',
+      subtitle: 'Stronger Glacial Rebirths, reworked Aurora Resonance Coils & Bioluminescent Krill, +5% expansion Fishing Hole yield, DPS-scaled Trivial Perks, Polar Harmony synergy, and relaxing Aurora picks!',
       features: [
         {
-          icon: '⭐',
-          title: 'Hotspots Restored (Unlocked Holes Only)',
-          desc: 'Fixed the timed 30-second Hotspot display and ensured Hotspots strictly spawn and highlight only on fishing holes you have currently unlocked.'
-        },
-        {
-          icon: '⏱️',
-          title: 'Paused Timers Across Launches',
-          desc: 'Penguin Parade, Aurora Perks, and Hotspot cooldown timers now pause cleanly whenever you leave the game and resume right where you left off on relaunch.'
-        },
-        {
           icon: '💎',
-          title: 'Glacial Rebirth Naming Unification',
-          desc: 'Renamed all remaining Prestige labels to Glacial Rebirth across the app and updated the navigation tab to Rebirth while preserving Frost Essence and all saves.'
+          title: 'Glacial Rebirth Evolution & +2% Frost Essence',
+          desc: 'Frost Essence now grants +2% permanent fish production each (up from +1.25%), plus every 3 Glacial Rebirths permanently grants +2% colony collection speed!'
         },
         {
-          icon: '😴',
-          title: 'Sleep-Aware Offline Fishing',
-          desc: 'Offline idle earnings now mirror active penguin fishing (including sleep pauses) at the 35% offline rate with permanent owned perks active—no weather spikes or offline Aurora perk triggers.'
+          icon: '🔬',
+          title: 'Glacier Tech Rework & Live Impact Readouts',
+          desc: 'Aurora Resonance Coils now cut Aurora cooldown by -2% per tier (up to -20% at Tier 10), Bioluminescent Krill adds +0.5% colony DPS per tap per tier, and all Tech cards show live payoff!'
+        },
+        {
+          icon: '✨',
+          title: 'DPS-Scaled Trivial Perks & Relaxing Aurora Picker',
+          desc: 'All 5 Trivial Aurora Perks now scale with your colony DPS (5s–15s fish bursts), the 10s picker pauses while backgrounded, and timeouts auto-pick a fair random card instead of the worst.'
+        },
+        {
+          icon: '🌈',
+          title: 'Polar Harmony, +5% Expansion Holes & Transparency',
+          desc: 'Recruiting all 5 species activates Polar Harmony (+10% Fish & +5% Dive Speed), Holes 4–6 each add +5% catch yield, Castles track 25%/50%/75% blueprints, Daily streaks scale smoothly (2%/1%/0.5%), and offline modals show a full breakdown.'
         }
       ]
     }
@@ -288,6 +288,15 @@
       buffText: '+12% All Fish Output',
       check: (s) => (s.penguins.emperor?.count || 0) >= 5 && (s.penguins.cyber?.count || 0) >= 1,
       apply: (agg) => { agg.allFishMult *= 1.12; }
+    },
+    {
+      id: 'syn_polar_harmony',
+      name: 'Polar Harmony',
+      icon: '🌈',
+      reqText: 'All 5 Species Recruited (1+ each)',
+      buffText: '+10% All Fish & +5% Dive Speed',
+      check: (s) => PENGUIN_SPECIES.every(sp => (s.penguins[sp.id]?.count || 0) >= 1),
+      apply: (agg) => { agg.allFishMult *= 1.10; agg.diveSpeedMult *= 1.05; }
     }
   ];
 
@@ -323,7 +332,7 @@
       id: 'bioluminescent_krill',
       name: 'Bioluminescent Krill',
       icon: '🦐',
-      desc: 'Tap clicks yield +50% extra fish per level',
+      desc: 'Tap yield +50% & adds +0.5% colony DPS per tap per level',
       baseCost: 5000,
       costMult: 1.5,
       effect: 0.50
@@ -341,10 +350,11 @@
       id: 'aurora_coils',
       name: 'Aurora Resonance Coils',
       icon: '🌌',
-      desc: 'Aurora Blessing events arrive 1s faster per level (min 7m)',
+      desc: 'Aurora Blessing cooldown -2% per level (max -20% at Tier 10)',
       baseCost: 100000,
       costMult: 1.7,
-      effect: 1
+      effect: 0.02,
+      maxLevel: 10
     }
   ];
 
@@ -352,14 +362,22 @@
     return rarity === 'legendary' || rarity === 'mythic';
   }
 
-  // 40 UNIQUE AURORA BLESSING PERKS (Legendary & Mythic capped at 1/1; duplicates convert into instant fish)
+  function computeTrivialPerkFish(gameState, seconds, minFloor) {
+    const baseDps = (gameState && typeof gameState.calculatePersistentOfflineDPS === 'function')
+      ? gameState.calculatePersistentOfflineDPS()
+      : ((gameState && Number.isFinite(gameState.dps)) ? gameState.dps : 0);
+    const safeDps = Number.isFinite(baseDps) && baseDps > 0 ? baseDps : 0;
+    return Math.max(minFloor, Math.round(safeDps * seconds));
+  }
+
+  // 40 UNIQUE AURORA BLESSING PERKS (Legendary & Mythic capped at 1/1; Trivial perks scale with colony DPS)
   const AURORA_PERKS_POOL = [
-    // TRIVIAL (5)
-    { id: 't_pebble', tier: 1, rarity: 'trivial', name: 'Chilly Pebble', icon: '🪨', desc: 'Tripped on a smooth arctic pebble. +1 Flat Fish immediately.', grant: (g) => { g.addFish(1); } },
-    { id: 't_slush', tier: 1, rarity: 'trivial', name: 'Slushy Feet (Debuff)', icon: '🧊', desc: 'Cold slush! -8% waddle speed for 20s, but grants +5 flat fish.', grant: (g) => { g.addFish(5); g.slushDebuffTimer = 20; } },
-    { id: 't_breeze', tier: 1, rarity: 'trivial', name: 'Breeze of Frost', icon: '💨', desc: 'A tiny polar gust blows by. +0.5% temporary slide speed.', grant: (g) => { g.tempSpeedBoost += 0.005; } },
-    { id: 't_snowdrift', tier: 1, rarity: 'trivial', name: 'Snowdrift Sneeze', icon: '🤧', desc: 'A frosty sneeze shakes loose +8 flat fish from a snowbank.', grant: (g) => { g.addFish(8); } },
-    { id: 't_frozen_compass', tier: 1, rarity: 'trivial', name: 'Frozen Compass', icon: '🧭', desc: 'Spins wildly in the cold, uncovering +12 flat fish under the ice.', grant: (g) => { g.addFish(12); } },
+    // TRIVIAL (5 — DPS-scaled with generous early flat floors)
+    { id: 't_pebble', tier: 1, rarity: 'trivial', trivialSeconds: 5, trivialMinFish: 5, name: 'Chilly Pebble', icon: '🪨', desc: 'A lucky arctic pebble flips up 5s of colony fish production immediately.', grant: (g) => { g.addFish(computeTrivialPerkFish(g, 5, 5)); } },
+    { id: 't_slush', tier: 1, rarity: 'trivial', trivialSeconds: 8, trivialMinFish: 12, name: 'Slushy Feet', icon: '🧊', desc: 'Chilly splash! -8% waddle speed for 15s, but scoops up 8s of colony fish.', grant: (g) => { g.addFish(computeTrivialPerkFish(g, 8, 12)); g.slushDebuffTimer = 15; } },
+    { id: 't_breeze', tier: 1, rarity: 'trivial', trivialSeconds: 7, trivialMinFish: 10, name: 'Breeze of Frost', icon: '💨', desc: 'A crisp tailwind sweeps in 7s of colony fish and +5% slide boost.', grant: (g) => { g.addFish(computeTrivialPerkFish(g, 7, 10)); g.tempSpeedBoost = (g.tempSpeedBoost || 0) + 0.05; } },
+    { id: 't_snowdrift', tier: 1, rarity: 'trivial', trivialSeconds: 10, trivialMinFish: 15, name: 'Snowdrift Sneeze', icon: '🤧', desc: 'A frosty sneeze shakes loose 10s of colony fish from a snowbank!', grant: (g) => { g.addFish(computeTrivialPerkFish(g, 10, 15)); } },
+    { id: 't_frozen_compass', tier: 1, rarity: 'trivial', trivialSeconds: 15, trivialMinFish: 25, name: 'Frozen Compass', icon: '🧭', desc: 'Points to a shallow ice pocket holding 15s of colony fish!', grant: (g) => { g.addFish(computeTrivialPerkFish(g, 15, 25)); } },
 
     // COMMON (10)
     { id: 'c_booties', tier: 2, rarity: 'common', name: 'Thermal Booties', icon: '🥾', desc: '+10% penguin waddle speed across all species this run.', grant: () => {} },

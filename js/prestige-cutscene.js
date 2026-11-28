@@ -190,7 +190,7 @@
     if (economy && typeof economy.formatPrestigeBonusPct === 'function') {
       return economy.formatPrestigeBonusPct(shards);
     }
-    const pct = Math.max(0, Math.floor(Number(shards) || 0)) * 1.25;
+    const pct = Math.max(0, Math.floor(Number(shards) || 0)) * 2;
     return Number(pct.toFixed(2)).toString();
   }
 
@@ -199,7 +199,7 @@
     if (economy && typeof economy.calculatePrestigeMultiplier === 'function') {
       return economy.calculatePrestigeMultiplier(shards);
     }
-    return 1 + Math.max(0, Math.floor(Number(shards) || 0)) * 0.0125;
+    return 1 + Math.max(0, Math.floor(Number(shards) || 0)) * 0.02;
   }
 
   class PrestigeCutsceneController {

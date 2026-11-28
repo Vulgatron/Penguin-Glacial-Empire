@@ -13,6 +13,32 @@
   const MAX_GOALS_COMPLETED = 1000000;
   const DAILY_RESET_HOUR = 3; // 3:00 AM local time
 
+  // Tiered diminishing returns for consecutive daily streak claims (Update 2.8.0)
+  const STREAK_TIER1_MAX_DAY = 30;
+  const STREAK_TIER1_GAIN_PCT = 2;
+  const STREAK_TIER2_MAX_DAY = 100;
+  const STREAK_TIER2_GAIN_PCT = 1;
+  const STREAK_TIER3_GAIN_PCT = 0.5;
+
+  function roundBonusPct(val) {
+    const n = Number(val);
+    if (!Number.isFinite(n) || n <= 0) return 0;
+    const clamped = Math.min(MAX_PERMANENT_BONUS_PCT, n);
+    return Math.round(clamped * 10) / 10;
+  }
+
+  function formatBonusPct(val) {
+    const rounded = roundBonusPct(val);
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  }
+
+  function getStreakDayBonusGain(nextStreakDay) {
+    const day = Math.max(1, Math.floor(Number(nextStreakDay) || 1));
+    if (day <= STREAK_TIER1_MAX_DAY) return STREAK_TIER1_GAIN_PCT;
+    if (day <= STREAK_TIER2_MAX_DAY) return STREAK_TIER2_GAIN_PCT;
+    return STREAK_TIER3_GAIN_PCT;
+  }
+
   function getCycleDateKey(nowMs = Date.now()) {
     const safeNow = Number.isFinite(nowMs) ? nowMs : Date.now();
     const shifted = new Date(safeNow - DAILY_RESET_HOUR * 3600 * 1000);
@@ -60,14 +86,12 @@
 
   /**
    * Computes a streak increment for claiming a daily goal during `cycleKey`.
-   * Guarantees idempotence (at most one streak credit per cycle day) and caps permanent bonus safely.
+   * Applies tiered diminishing returns (Days 1-30: +2%, 31-100: +1%, 101+: +0.5%) to newly
+   * earned streak days while grandfathering any previously earned permanent bonus untouched.
    */
   function applyStreakForGoalClaim(streakState, cycleKey) {
     const synced = syncStreakForCycle(streakState, cycleKey);
-    const prevBonus = Math.max(
-      0,
-      Math.min(MAX_PERMANENT_BONUS_PCT, Math.floor(Number(streakState && streakState.permanentFishBonusPct) || 0))
-    );
+    const prevBonus = roundBonusPct(streakState && streakState.permanentFishBonusPct);
 
     if (synced.lastStreakDateKey === cycleKey) {
       return {
@@ -87,9 +111,9 @@
 
     if (consecutive) {
       nextStreak = Math.min(MAX_STREAK, synced.streakCount + 1);
-      bonusGain = 2;
-      nextBonus = Math.min(MAX_PERMANENT_BONUS_PCT, prevBonus + bonusGain);
-      toast = `🔥 ${nextStreak}-Day Streak! +${bonusGain}% Permanent Fish Bonus (+${nextBonus}% total)!`;
+      bonusGain = getStreakDayBonusGain(nextStreak);
+      nextBonus = roundBonusPct(prevBonus + bonusGain);
+      toast = `🔥 ${nextStreak}-Day Streak! +${formatBonusPct(bonusGain)}% Permanent Fish Bonus (+${formatBonusPct(nextBonus)}% total)!`;
     } else {
       nextStreak = 1;
       toast = '🔥 1-Day Streak started! Complete a goal tomorrow for +2% Permanent Fish!';
@@ -140,10 +164,7 @@
   function sanitizeDailyObjectivesState(rawDaily, currentCycleKey) {
     const src = (rawDaily && typeof rawDaily === 'object') ? rawDaily : {};
     const streak = syncStreakForCycle(src, currentCycleKey);
-    const permanentFishBonusPct = Math.max(
-      0,
-      Math.min(MAX_PERMANENT_BONUS_PCT, Math.floor(Number(src.permanentFishBonusPct) || 0))
-    );
+    const permanentFishBonusPct = roundBonusPct(src.permanentFishBonusPct);
     const totalGoalsCompleted = Math.max(
       0,
       Math.min(MAX_GOALS_COMPLETED, Math.floor(Number(src.totalGoalsCompleted) || 0))
@@ -192,6 +213,14 @@
     MAX_STREAK,
     MAX_PERMANENT_BONUS_PCT,
     MAX_GOALS_COMPLETED,
+    STREAK_TIER1_MAX_DAY,
+    STREAK_TIER1_GAIN_PCT,
+    STREAK_TIER2_MAX_DAY,
+    STREAK_TIER2_GAIN_PCT,
+    STREAK_TIER3_GAIN_PCT,
+    roundBonusPct,
+    formatBonusPct,
+    getStreakDayBonusGain,
     getCycleDateKey,
     shiftCycleDateKey,
     isConsecutiveCycleDay,

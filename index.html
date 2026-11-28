@@ -277,7 +277,7 @@
 
     <!-- Safe-Area Version Footer -->
     <footer class="splash-footer">
-      <span id="splash-version-label" class="splash-version-pill">v2.7.3</span>
+      <span id="splash-version-label" class="splash-version-pill">v2.8.0</span>
     </footer>
   </div>
 
@@ -407,11 +407,11 @@
       </div>
 
       <div class="timer-pause-status" id="timer-pause-status">
-        Scroll or touch to pause countdown
+        Scroll, touch, or background app to pause countdown
       </div>
 
-      <div class="timeout-warning">
-        ⚠️ FORCED PENALTY: When timer reaches 0, the worst option will be chosen automatically!
+      <div class="timeout-info">
+        ✨ Relaxed Blessing: Timer pauses if you touch, scroll, or switch apps — at 0s a random card is claimed for you!
       </div>
 
       <!-- 3 Perk Cards -->
@@ -440,6 +440,7 @@
         <div id="offline-rate-caption" style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">Fish Banked (35% Active Rate w/ Sleep • No Weather/Perks Offline • 24h Full + 7d Cap)</div>
         <div style="font-size: 22px; font-weight: 900; color: var(--accent-gold);" id="offline-fish-val">+0 🐟</div>
       </div>
+      <div id="offline-breakdown-box" class="offline-breakdown-grid" style="display: none;"></div>
       <label class="prestige-btn" id="offline-claim-btn" role="button" tabindex="0" data-ios-haptic-label="1" style="width: 100%; touch-action: manipulation;">Claim Catch</label>
     </div>
   </div>
@@ -716,6 +717,7 @@
 
         this.dps = 0;
         this.pendingOfflineFish = 0;
+        this.lastOfflineBreakdownMeta = null;
         this.lastSaveTime = Date.now();
 
         // Statistics & Rebirth History tracking
@@ -1049,7 +1051,23 @@
 
       getPrestigeMultiplier() {
         if (CoreEconomy) return CoreEconomy.calculatePrestigeMultiplier(this.prestigeShards);
-        return 1 + (this.prestigeShards * 0.0125);
+        return 1 + (this.prestigeShards * 0.02);
+      }
+
+      getRebirthSpeedMultiplier() {
+        if (CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedMultiplier === 'function') {
+          return CoreEconomy.calculateRebirthSpeedMultiplier(this.totalRebirths);
+        }
+        const steps = Math.floor(Math.max(0, Math.floor(Number(this.totalRebirths) || 0)) / 3);
+        return 1 + Math.min(1.0, steps * 0.02);
+      }
+
+      getExpansionHoleYieldMultiplier() {
+        if (CoreEconomy && typeof CoreEconomy.calculateExpansionHoleYieldMultiplier === 'function') {
+          return CoreEconomy.calculateExpansionHoleYieldMultiplier(this.fishingHolesUnlocked);
+        }
+        const extra = Math.max(0, Math.min(3, Math.floor(Number(this.fishingHolesUnlocked) || 3) - 3));
+        return 1 + extra * 0.05;
       }
 
       getGlacierLevelMultiplier() {
@@ -1169,9 +1187,11 @@
         return this.weatherIndex !== prevIndex || steps > 0;
       }
 
-      getFishPerClick() {
+      getFishPerClick(techOverride = null) {
+        const techRef = techOverride || this.tech;
+        const krillLv = Math.max(0, Math.floor(Number(techRef.bioluminescent_krill) || 0));
         const base = 1;
-        const krillBonus = 1 + (this.tech.bioluminescent_krill * 0.5);
+        const krillBonus = 1 + (krillLv * 0.5);
         const prestige = this.getPrestigeMultiplier();
         const levelBonus = this.getGlacierLevelMultiplier();
         const streakBonus = this.getDailyStreakFishMultiplier();
@@ -1182,10 +1202,16 @@
         const paradeBoost = this.paradeBoostTimer > 0 ? (CoreParade ? CoreParade.PARADE_BOOST_MULTIPLIER : 2) : 1;
         const weatherMult = this.getWeatherYieldMultiplier();
         const rawClick = base * krillBonus * prestige * levelBonus * streakBonus * synergies.allFishMult * frenzy * supernova * polarSurge * paradeBoost * weatherMult * this.clickMult;
+        // Krill DPS tap scaling: +0.5% persistent colony DPS per Krill level (already includes global multipliers)
+        const persistentDps = this.calculatePersistentOfflineDPS();
+        const krillDpsBonus = (CoreEconomy && typeof CoreEconomy.calculateKrillTapDpsBonus === 'function')
+          ? CoreEconomy.calculateKrillTapDpsBonus(krillLv, persistentDps)
+          : (Math.max(0, persistentDps) * krillLv * 0.005);
+        const totalClick = rawClick + krillDpsBonus;
         if (CoreEconomy) {
-          return Math.max(1, Math.floor(CoreEconomy.sanitizeFiniteNumber(rawClick, 1, 1, CoreEconomy.MAX_SAFE_RESOURCE)));
+          return Math.max(1, Math.floor(CoreEconomy.sanitizeFiniteNumber(totalClick, 1, 1, CoreEconomy.MAX_SAFE_RESOURCE)));
         }
-        return Math.max(1, Number.isFinite(rawClick) ? Math.floor(rawClick) : 1);
+        return Math.max(1, Number.isFinite(totalClick) ? Math.floor(totalClick) : 1);
       }
 
       getSpeciesTraitAverages(speciesId) {
@@ -1232,11 +1258,12 @@
       getGlobalOutputMultiplier(synergies = null, options = {}) {
         const includeWeather = options && typeof options.includeWeather === 'boolean' ? options.includeWeather : true;
         const includeTransient = options && typeof options.includeTransient === 'boolean' ? options.includeTransient : true;
+        const techRef = (options && options.techOverride) ? options.techOverride : this.tech;
         const syn = synergies || this.getColonySynergies();
         const prestige = this.getPrestigeMultiplier();
         const levelBonus = this.getGlacierLevelMultiplier();
         const streakBonus = this.getDailyStreakFishMultiplier();
-        const cryoBonus = 1 + (this.tech.cryo_storage * 0.2);
+        const cryoBonus = 1 + ((techRef.cryo_storage || 0) * 0.2);
         const frenzy = (includeTransient && this.frenzyTimer > 0) ? 2 : 1;
         const supernova = (includeTransient && this.supernovaTimer > 0) ? 2.5 : 1;
         const polarSurge = (includeTransient && this.polarSurgeTimer > 0) ? 2 : 1;
@@ -1247,6 +1274,7 @@
 
       getSpeciesTripMetrics(speciesId, synergies = null, options = {}) {
         const persistentOnly = Boolean(options && options.persistentOnly);
+        const techRef = (options && options.techOverride) ? options.techOverride : this.tech;
         const sp = PENGUIN_SPECIES.find(s => s.id === speciesId);
         const pData = this.penguins[speciesId];
         if (!sp || !pData || pData.count <= 0) {
@@ -1254,9 +1282,11 @@
         }
         const syn = synergies || this.getColonySynergies();
         const traitAvg = this.getSpeciesTraitAverages(sp.id);
-        const lineBonus = 1 + (this.tech.reinforced_line * 0.25);
+        const lineBonus = 1 + ((techRef.reinforced_line || 0) * 0.25);
         const emperorMult = (sp.id === 'emperor' && this.emperorBoost > 0) ? (1 + this.emperorBoost) : 1;
-        const baseCatch = sp.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitAvg.yieldMult * this.perkCatchMult * lineBonus * emperorMult * syn.catchYieldMult;
+        const expansionHoleMult = this.getExpansionHoleYieldMultiplier();
+        const rebirthSpeedMult = this.getRebirthSpeedMultiplier();
+        const baseCatch = sp.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitAvg.yieldMult * this.perkCatchMult * lineBonus * emperorMult * syn.catchYieldMult * expansionHoleMult;
 
         let perPenguinTripYield = 0;
         let weatherSpeedMult = 1.0;
@@ -1264,7 +1294,7 @@
 
         if (persistentOnly) {
           // Offline baseline strictly excludes transient timers, active weather spikes, and hotspot surges
-          const persistentGlobalMult = this.getGlobalOutputMultiplier(syn, { includeWeather: false, includeTransient: false });
+          const persistentGlobalMult = this.getGlobalOutputMultiplier(syn, { includeWeather: false, includeTransient: false, techOverride: techRef });
           perPenguinTripYield = baseCatch * persistentGlobalMult;
         } else {
           const weatherId = this.getCurrentWeather().id;
@@ -1276,7 +1306,7 @@
           weatherDiveMult = spSyn.diveSpeedMult;
 
           // Single-source PolarSynergy yield math (globalWeatherMult applied ONCE, never double-counted)
-          const nonWeatherGlobalMult = this.getGlobalOutputMultiplier(syn, { includeWeather: false, includeTransient: true });
+          const nonWeatherGlobalMult = this.getGlobalOutputMultiplier(syn, { includeWeather: false, includeTransient: true, techOverride: techRef });
           if (CorePolarSynergy) {
             const normalYield = CorePolarSynergy.calculateEffectiveYield({
               baseCatch,
@@ -1302,24 +1332,24 @@
             }
             perPenguinTripYield = expectedEffectiveCatch * nonWeatherGlobalMult;
           } else {
-            perPenguinTripYield = baseCatch * this.getGlobalOutputMultiplier(syn, { includeWeather: true, includeTransient: true });
+            perPenguinTripYield = baseCatch * this.getGlobalOutputMultiplier(syn, { includeWeather: true, includeTransient: true, techOverride: techRef });
           }
         }
 
         const collectionSpeedScale = CoreEconomy ? CoreEconomy.COLLECTION_SPEED_SCALE : 0.65;
         const diveTimeScale = CoreEconomy ? CoreEconomy.DIVE_TIME_SCALE : 1.33;
 
-        let walkSpeed = sp.baseSpeed * 40 * collectionSpeedScale * traitAvg.speedMult * this.perkWalkSpeedMult * syn.walkSlideMult * weatherSpeedMult * (1 + this.tech.thermal_parkas * 0.15);
+        let walkSpeed = sp.baseSpeed * 40 * collectionSpeedScale * rebirthSpeedMult * traitAvg.speedMult * this.perkWalkSpeedMult * syn.walkSlideMult * weatherSpeedMult * (1 + (techRef.thermal_parkas || 0) * 0.15);
         if (!persistentOnly && this.slushDebuffTimer > 0) walkSpeed *= 0.92;
         if (!persistentOnly && this.supernovaTimer > 0) walkSpeed *= 2.0;
         walkSpeed = Math.max(10, walkSpeed);
 
         const slideChance = sp.id === 'gentoo' ? 1.0 : 0.35;
-        const slideFactor = 1.8 * this.perkSlideSpeedMult * (1 + this.tech.smooth_ice * 0.3);
+        const slideFactor = 1.8 * this.perkSlideSpeedMult * (1 + (techRef.smooth_ice || 0) * 0.3);
         const avgLegDist = this.getAverageDepotToHoleDistance();
         const expectedLegSec = (1 - slideChance) * (avgLegDist / walkSpeed) + slideChance * (avgLegDist / (walkSpeed * slideFactor));
 
-        const diveRate = this.diveSpeedMult * traitAvg.diveSpeedMult * syn.diveSpeedMult * weatherDiveMult * (1 + (sp.diveTime > 1 ? 0.2 : 0));
+        const diveRate = this.diveSpeedMult * rebirthSpeedMult * traitAvg.diveSpeedMult * syn.diveSpeedMult * weatherDiveMult * (1 + (sp.diveTime > 1 ? 0.2 : 0));
         const diveSec = Math.max(0.75, (sp.diveTime * diveTimeScale) / Math.max(0.1, diveRate));
 
         const tripSeconds = Math.max(2.2, (expectedLegSec * 2) + 0.5 + diveSec + 0.6);
@@ -2040,7 +2070,7 @@
           // Restore paused Aurora Perks countdown across launches (never ticked offline)
           this.auroraEventInterval = CoreEconomy
             ? CoreEconomy.calculateAuroraIntervalSec(this.tech.aurora_coils)
-            : Math.max(420, 540 - (this.tech.aurora_coils || 0));
+            : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (this.tech.aurora_coils || 0) * 0.02))));
           if (typeof data.auroraEventTimer === 'number' && Number.isFinite(data.auroraEventTimer) && data.auroraEventTimer > 0) {
             this.auroraEventTimer = Math.max(1, Math.min(this.auroraEventInterval, data.auroraEventTimer));
           } else {
@@ -2092,6 +2122,11 @@
             if (offlineRes.earned > 0) {
               const safeAdd = CoreEconomy ? CoreEconomy.safeAddResource : ((a, b) => a + b);
               this.pendingOfflineFish = Math.floor(safeAdd(this.pendingOfflineFish, offlineRes.earned));
+              this.lastOfflineBreakdownMeta = {
+                rawElapsedSec: offlineRes.rawElapsedSec || 0,
+                effectiveSec: offlineRes.effectiveSec || 0,
+                capped: Boolean(offlineRes.capped)
+              };
             }
           }
 
@@ -2560,7 +2595,8 @@
         const traitYield = useColonyTraitAvg ? speciesTraitAvg.yieldMult : (this.trait ? this.trait.yieldMult : 1.0);
         const lineBonus = 1 + (state.tech.reinforced_line * 0.25);
         const emperorMult = (this.species.id === 'emperor' && state.emperorBoost > 0) ? (1 + state.emperorBoost) : 1;
-        const catchVal = this.species.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitYield * state.perkCatchMult * lineBonus * emperorMult * synergies.catchYieldMult;
+        const expansionHoleMult = state.getExpansionHoleYieldMultiplier();
+        const catchVal = this.species.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitYield * state.perkCatchMult * lineBonus * emperorMult * synergies.catchYieldMult * expansionHoleMult;
         return Math.max(0.1, catchVal);
       }
 
@@ -2910,7 +2946,8 @@
           ? CorePolarSynergy.getSpeciesSynergy(this.species.id, state.getCurrentWeather().id, state.paradeBoostTimer > 0)
           : { speedMult: 1.0, diveSpeedMult: 1.0 };
         const collectionSpeedScale = CoreEconomy ? CoreEconomy.COLLECTION_SPEED_SCALE : 0.65;
-        let speed = this.species.baseSpeed * 40 * collectionSpeedScale * traitSpeed * state.perkWalkSpeedMult * synergies.walkSlideMult * polarSyn.speedMult * (1 + state.tech.thermal_parkas * 0.15);
+        const rebirthSpeedMult = state.getRebirthSpeedMultiplier();
+        let speed = this.species.baseSpeed * 40 * collectionSpeedScale * rebirthSpeedMult * traitSpeed * state.perkWalkSpeedMult * synergies.walkSlideMult * polarSyn.speedMult * (1 + state.tech.thermal_parkas * 0.15);
         if (state.slushDebuffTimer > 0) speed *= 0.92;
         if (state.supernovaTimer > 0) speed *= 2.0;
 
@@ -3022,7 +3059,7 @@
             if (this.diveTimer <= 0) {
               this.state = 'FISHING';
               const traitDive = useColonyTraitAvg ? speciesTraitAvg.diveSpeedMult : (this.trait ? this.trait.diveSpeedMult : 1.0);
-              const diveRate = state.diveSpeedMult * traitDive * synergies.diveSpeedMult * polarSyn.diveSpeedMult * (1 + (this.species.diveTime > 1 ? 0.2 : 0));
+              const diveRate = state.diveSpeedMult * rebirthSpeedMult * traitDive * synergies.diveSpeedMult * polarSyn.diveSpeedMult * (1 + (this.species.diveTime > 1 ? 0.2 : 0));
               const diveTimeScale = CoreEconomy ? CoreEconomy.DIVE_TIME_SCALE : 1.33;
               this.diveTimer = Math.max(0.75, (this.species.diveTime * diveTimeScale) / Math.max(0.1, diveRate));
               sound.playSplash();
@@ -3892,7 +3929,7 @@
         if (!state.isAuroraModalOpen && !state.isAuroraAlertActive && !isOfflineOrWhatsNewBlocking && !isSplashActiveNow && !isDocumentHiddenNow) {
           const targetInterval = CoreEconomy
             ? CoreEconomy.calculateAuroraIntervalSec(state.tech.aurora_coils)
-            : Math.max(420, 540 - (state.tech.aurora_coils || 0));
+            : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (state.tech.aurora_coils || 0) * 0.02))));
           state.auroraEventInterval = targetInterval;
           if (state.auroraEventTimer > targetInterval) {
             state.auroraEventTimer = targetInterval;
@@ -4393,6 +4430,7 @@
 
     function isAuroraCountdownPaused() {
       if (!state.isAuroraModalOpen) return false;
+      if (typeof document !== 'undefined' && document.hidden) return true;
       return auroraIsPointerDown || auroraIsMouseHover || performance.now() < auroraInteractionPauseUntil;
     }
 
@@ -4408,13 +4446,14 @@
       fgCircle.style.strokeDashoffset = circumference * (1 - progress);
       timerNum.textContent = Math.max(0, state.auroraTimeoutSeconds).toFixed(1) + 's';
 
+      const isHiddenPaused = typeof document !== 'undefined' && document.hidden;
       const paused = isAuroraCountdownPaused();
       if (timerContainer) timerContainer.classList.toggle('paused', paused);
       if (pauseStatus) {
         pauseStatus.classList.toggle('paused', paused);
-        pauseStatus.textContent = paused
-          ? '⏸ COUNTDOWN PAUSED (Interacting)'
-          : 'Scroll or touch to pause countdown';
+        pauseStatus.textContent = isHiddenPaused
+          ? '⏸ COUNTDOWN PAUSED (Background)'
+          : (paused ? '⏸ COUNTDOWN PAUSED (Interacting)' : 'Scroll, touch, or background app to pause countdown');
       }
 
       if (paused) {
@@ -4665,7 +4704,7 @@
         if (state.auroraTimeoutSeconds <= 0) {
           clearInterval(state.auroraTimerInterval);
           state.auroraTimerInterval = null;
-          executeWorstChoicePenalty();
+          executeRandomAutoPick();
         } else {
           updateAuroraTimerUI();
         }
@@ -4684,6 +4723,19 @@
               ? CoreEconomy.calculateDuplicatePerkFishBonus(perk.rarity, persistentDps)
               : { fish: Math.max(perk.rarity === 'mythic' ? 320 : 160, Math.round(persistentDps * (perk.rarity === 'mythic' ? 240 : 120))), seconds: perk.rarity === 'mythic' ? 240 : 120 })
           : null;
+        const trivialFish = (!isDuplicateCapped && perk.trivialSeconds)
+          ? Math.max(perk.trivialMinFish || 5, Math.round(persistentDps * perk.trivialSeconds))
+          : null;
+
+        let cardDesc = perk.desc;
+        let btnText = 'CLAIM BLESSING';
+        if (isDuplicateCapped) {
+          cardDesc = `Already acquired (Max 1/1)! Converts into +${formatNumber(dupBonus.fish)} 🐟 Instant Fish (${dupBonus.seconds}s DPS).`;
+          btnText = `CLAIM +${formatNumber(dupBonus.fish)} 🐟`;
+        } else if (trivialFish !== null) {
+          cardDesc = `${perk.desc} (Now: +${formatNumber(trivialFish)} 🐟)`;
+          btnText = `CLAIM +${formatNumber(trivialFish)} 🐟`;
+        }
 
         const card = document.createElement('label');
         card.className = `perk-card rarity-${perk.rarity}`;
@@ -4695,10 +4747,8 @@
           ${isDuplicateCapped ? '<div class="perk-owned-pill">OWNED • MAX 1/1</div>' : ''}
           <div class="perk-icon">${perk.icon}</div>
           <div class="perk-title">${perk.name}</div>
-          <div class="perk-desc">${isDuplicateCapped
-            ? `Already acquired (Max 1/1)! Converts into +${formatNumber(dupBonus.fish)} 🐟 Instant Fish (${dupBonus.seconds}s DPS).`
-            : perk.desc}</div>
-          <span class="perk-select-btn">${isDuplicateCapped ? `CLAIM +${formatNumber(dupBonus.fish)} 🐟` : 'CLAIM BLESSING'}</span>
+          <div class="perk-desc">${cardDesc}</div>
+          <span class="perk-select-btn">${btnText}</span>
         `;
 
         card.addEventListener('click', () => {
@@ -4710,7 +4760,7 @@
       sound.syncIosHapticDomState();
     }
 
-    function selectAuroraPerk(cardIndex, isPenalty = false) {
+    function selectAuroraPerk(cardIndex, isAutoPick = false) {
       if (!state.isAuroraModalOpen) return;
       if (state.auroraTimerInterval) {
         clearInterval(state.auroraTimerInterval);
@@ -4740,16 +4790,15 @@
       state.isAuroraModalOpen = false;
       document.getElementById('aurora-modal').classList.remove('open');
 
-      if (isPenalty) {
-        sound.playBuzzer();
+      sound.playLevelUp();
+      sound.triggerHaptic('collect');
+      if (isAutoPick) {
         if (dupFishAwarded) {
-          showToast(`🚨 TIMEOUT PENALTY! Duplicate "${chosenPerk.name}" converted to +${formatNumber(dupFishAwarded.fish)} 🐟`, '⚠️', { category: 'boost' });
+          showToast(`✨ Time's up — auto-claimed duplicate "${chosenPerk.name}" for +${formatNumber(dupFishAwarded.fish)} 🐟!`, '✨', { category: 'boost' });
         } else {
-          showToast(`🚨 TIMEOUT PENALTY! Lowest tier chosen: "${chosenPerk.name}"`, '⚠️', { category: 'boost' });
+          showToast(`✨ Time's up — auto-claimed "${chosenPerk.name}"!`, '✨', { category: 'boost' });
         }
       } else {
-        sound.playLevelUp();
-        sound.triggerHaptic('collect');
         if (dupFishAwarded) {
           showToast(`✨ Duplicate "${chosenPerk.name}" (Max 1/1) granted +${formatNumber(dupFishAwarded.fish)} 🐟 (${dupFishAwarded.seconds}s DPS)!`, '🐟', { category: 'boost' });
         } else {
@@ -4763,20 +4812,12 @@
       }
     }
 
-    function executeWorstChoicePenalty() {
+    function executeRandomAutoPick() {
       if (!state.isAuroraModalOpen) return;
-
-      let lowestTier = 999;
-      let worstIndex = 0;
-
-      state.currentAuroraCards.forEach((card, idx) => {
-        if (card.tier < lowestTier) {
-          lowestTier = card.tier;
-          worstIndex = idx;
-        }
-      });
-
-      selectAuroraPerk(worstIndex, true);
+      const cards = Array.isArray(state.currentAuroraCards) ? state.currentAuroraCards : [];
+      if (cards.length === 0) return;
+      const randomIdx = Math.floor(Math.random() * cards.length);
+      selectAuroraPerk(randomIdx, true);
     }
 
     // --- TOAST NOTIFICATION (CLICKABLE, LIVE-TICKING, SWIPEABLE DISMISS & SELECTIVE FILTER) ---
@@ -5072,6 +5113,7 @@
       if (!modalVisible && toClaim <= 0) return;
       if (state) {
         state.pendingOfflineFish = 0;
+        state.lastOfflineBreakdownMeta = null;
       }
       if (modal) {
         modal.style.display = 'none';
@@ -5191,7 +5233,7 @@
 
       const multiplierPct = CoreEconomy
         ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards)
-        : Number((state.prestigeShards * 1.25).toFixed(2)).toString();
+        : Number((state.prestigeShards * 2).toFixed(2)).toString();
 
       return {
         totalRebirths: state.totalRebirths,
@@ -5270,11 +5312,19 @@
 
       const boostPct = CoreEconomy
         ? CoreEconomy.formatPrestigeBonusPct(currentPending)
-        : Number((currentPending * 1.25).toFixed(2)).toString();
+        : Number((currentPending * 2).toFixed(2)).toString();
       const totalAfter = (state.prestigeShards || 0) + currentPending;
       const totalBoostPct = CoreEconomy
         ? CoreEconomy.formatPrestigeBonusPct(totalAfter)
-        : Number((totalAfter * 1.25).toFixed(2)).toString();
+        : Number((totalAfter * 2).toFixed(2)).toString();
+      const nextRebirthNum = (state.totalRebirths || 0) + 1;
+      const curSpeedPct = CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function'
+        ? CoreEconomy.calculateRebirthSpeedBonusPct(state.totalRebirths)
+        : Math.min(100, Math.floor((state.totalRebirths || 0) / 3) * 2);
+      const nextSpeedPct = CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function'
+        ? CoreEconomy.calculateRebirthSpeedBonusPct(nextRebirthNum)
+        : Math.min(100, Math.floor(nextRebirthNum / 3) * 2);
+      const unlocksSpeedStep = nextSpeedPct > curSpeedPct;
       const preservedCountNow = (state.collectedPerks || []).filter(p => p.rarity === 'legendary' || p.rarity === 'mythic').length;
 
       const essenceEl = document.getElementById('rebirth-confirm-essence-val');
@@ -5284,7 +5334,11 @@
       const executeBtn = document.getElementById('rebirth-confirm-execute-btn');
 
       if (essenceEl) essenceEl.textContent = `+${currentPending} 💎`;
-      if (boostEl) boostEl.textContent = `+${boostPct}% Boost (New Total: +${totalBoostPct}% Fish/min)`;
+      if (boostEl) {
+        boostEl.textContent = unlocksSpeedStep
+          ? `+${boostPct}% Fish (Total: +${totalBoostPct}%) & ⚡ +2% Speed (Now +${nextSpeedPct}%)!`
+          : `+${boostPct}% Boost (New Total: +${totalBoostPct}% Fish/min)`;
+      }
       if (preservedEl) {
         preservedEl.textContent = preservedCountNow > 0
           ? `🛡️ Preserved Forever: ${preservedCountNow} Legendary/Mythic perk${preservedCountNow === 1 ? '' : 's'} will remain active.`
@@ -5322,6 +5376,49 @@
       const valEl = document.getElementById('offline-fish-val');
       if (valEl) {
         valEl.textContent = `+${formatNumber(pendingTotal)} 🐟`;
+      }
+      const breakdownEl = document.getElementById('offline-breakdown-box');
+      if (breakdownEl && CoreEconomy && typeof CoreEconomy.calculateOfflineBreakdown === 'function') {
+        const meta = state.lastOfflineBreakdownMeta || {};
+        const dailyPct = (typeof dailyManager !== 'undefined' && dailyManager) ? (dailyManager.permanentFishBonusPct || 0) : 0;
+        const bd = CoreEconomy.calculateOfflineBreakdown({
+          totalEarned: pendingTotal,
+          rawElapsedSec: meta.rawElapsedSec || 0,
+          prestigeShards: state.prestigeShards || 0,
+          dailyBonusPct: dailyPct
+        });
+        const awaySec = Math.max(0, Math.floor(bd.rawElapsedSec || 0));
+        const formatAway = (sec) => {
+          if (sec < 60) return `${sec}s`;
+          if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+          const hrs = Math.floor(sec / 3600);
+          const mins = Math.floor((sec % 3600) / 60);
+          if (hrs < 24) return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+          const days = Math.floor(hrs / 24);
+          const remHrs = hrs % 24;
+          return remHrs > 0 ? `${days}d ${remHrs}h` : `${days}d`;
+        };
+        const dailyFmt = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
+          ? CoreDaily.formatBonusPct(dailyPct)
+          : Number(dailyPct.toFixed(1)).toString();
+        const prestigeFmt = CoreEconomy.formatPrestigeBonusPct(state.prestigeShards || 0);
+        const rows = [
+          `<div class="offline-bd-row"><span>🐧 Base Colony (35% w/ Sleep)</span><strong>+${formatNumber(bd.baseColonyFish)} 🐟</strong></div>`
+        ];
+        if (bd.rebirthShareFish > 0) {
+          rows.push(`<div class="offline-bd-row"><span>💎 Glacial Rebirth (+${prestigeFmt}%)</span><strong style="color:#c084fc;">+${formatNumber(bd.rebirthShareFish)} 🐟</strong></div>`);
+        }
+        if (bd.dailyShareFish > 0) {
+          rows.push(`<div class="offline-bd-row"><span>🔥 Daily Streak (+${dailyFmt}%)</span><strong style="color:#fde68a;">+${formatNumber(bd.dailyShareFish)} 🐟</strong></div>`);
+        }
+        if (awaySec > 0) {
+          const capNote = bd.hasDiminishingReturns ? ' • >24h tapered (7d cap)' : ' • Full 24h rate';
+          rows.push(`<div class="offline-bd-row is-meta"><span>⏱️ Away ${formatAway(awaySec)}${capNote}</span><span>No weather/perks</span></div>`);
+        }
+        breakdownEl.innerHTML = rows.join('');
+        breakdownEl.style.display = 'flex';
+      } else if (breakdownEl) {
+        breakdownEl.style.display = 'none';
       }
       // Allow pre-mounting directly underneath the opaque splash before fade-out so there is zero game flash
       if (!options.allowUnderSplash && typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive) {
@@ -6151,11 +6248,34 @@
         });
 
       } else if (state.currentTab === 'tech') {
+        const synNow = state.getColonySynergies();
+        const computeColonyTechPreview = (techOverride) => {
+          let totalFpm = 0;
+          let weightedTripSum = 0;
+          let totalPenguinsCnt = 0;
+          PENGUIN_SPECIES.forEach(sp => {
+            const pData = state.penguins[sp.id];
+            if (pData && pData.count > 0) {
+              const m = state.getSpeciesTripMetrics(sp.id, synNow, { techOverride });
+              totalFpm += m.fishPerMin;
+              weightedTripSum += m.tripSeconds * pData.count;
+              totalPenguinsCnt += pData.count;
+            }
+          });
+          return {
+            fishPerMin: totalFpm,
+            avgTripSec: totalPenguinsCnt > 0 ? (weightedTripSum / totalPenguinsCnt) : 0
+          };
+        };
+        const basePreview = computeColonyTechPreview(state.tech);
+
         GLACIER_TECH.forEach(tech => {
           const currentLvl = state.tech[tech.id] || 0;
+          const maxLevel = Number.isFinite(tech.maxLevel) ? tech.maxLevel : Infinity;
           let qty = 1;
           let cost = 0;
           let canAfford = false;
+          let isMaxed = currentLvl >= maxLevel;
 
           if (CoreEconomy && typeof CoreEconomy.calculateBulkTechPurchase === 'function') {
             const bulk = CoreEconomy.calculateBulkTechPurchase(
@@ -6168,13 +6288,15 @@
             qty = bulk.qty;
             cost = bulk.cost;
             canAfford = bulk.canAfford;
-          } else {
-            qty = typeof state.buyMultiplier === 'number' ? state.buyMultiplier : 1;
+            isMaxed = Boolean(bulk.maxed) || currentLvl >= maxLevel;
+          } else if (!isMaxed) {
+            const remaining = Number.isFinite(maxLevel) ? Math.max(0, maxLevel - currentLvl) : 500;
+            qty = typeof state.buyMultiplier === 'number' ? Math.min(state.buyMultiplier, remaining) : 1;
             let affordableQty = 0;
             if (state.buyMultiplier === 'MAX') {
               let tempFish = state.fish;
               let tempLvl = currentLvl;
-              while (affordableQty < 500) {
+              while (affordableQty < Math.min(500, remaining)) {
                 const nextCost = state.getTechCost(tech.id, tempLvl);
                 if (tempFish >= nextCost) {
                   tempFish -= nextCost;
@@ -6196,14 +6318,51 @@
                 cost += state.getTechCost(tech.id, currentLvl + i);
               }
             }
-            canAfford = state.fish >= cost;
+            canAfford = qty > 0 && state.fish >= cost;
           }
 
-          const tierLabel = qty > 1 ? `Tier ${currentLvl} → ${currentLvl + qty}` : `Tier ${currentLvl}`;
+          const tierLabel = isMaxed
+            ? `Tier ${currentLvl}/${maxLevel} • MAXED`
+            : (Number.isFinite(maxLevel)
+              ? (qty > 1 ? `Tier ${currentLvl} → ${currentLvl + qty} / ${maxLevel}` : `Tier ${currentLvl}/${maxLevel}`)
+              : (qty > 1 ? `Tier ${currentLvl} → ${currentLvl + qty}` : `Tier ${currentLvl}`));
+
+          // Live transparent impact badge for every Glacier Tech card
+          let impactText = '';
+          if (tech.id === 'aurora_coils') {
+            const curSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, currentLvl * 0.02))));
+            if (isMaxed) {
+              impactText = `⚡ MAXED • Aurora every ${formatWeatherCountdown(curSec)} (-20%)`;
+            } else {
+              const nextSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl + qty) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (currentLvl + qty) * 0.02))));
+              const savedSec = Math.max(0, curSec - nextSec);
+              impactText = `⏱️ ${formatWeatherCountdown(curSec)} → ${formatWeatherCountdown(nextSec)} (-${savedSec}s cooldown)`;
+            }
+          } else if (tech.id === 'bioluminescent_krill') {
+            const curTap = state.getFishPerClick();
+            const nextTap = state.getFishPerClick({ ...state.tech, bioluminescent_krill: currentLvl + qty });
+            const tapDelta = Math.max(1, nextTap - curTap);
+            const dpsPctAfter = ((currentLvl + qty) * 0.5).toFixed(1).replace(/\.0$/, '');
+            impactText = `👆 +${formatNumber(tapDelta)} 🐟/tap (Now ${formatNumber(nextTap)} • ${dpsPctAfter}% DPS/tap)`;
+          } else {
+            const nextPreview = computeColonyTechPreview({ ...state.tech, [tech.id]: currentLvl + qty });
+            const deltaFpm = Math.max(0, nextPreview.fishPerMin - basePreview.fishPerMin);
+            const deltaPct = basePreview.fishPerMin > 0 ? ((deltaFpm / basePreview.fishPerMin) * 100) : 0;
+            if (tech.id === 'thermal_parkas' || tech.id === 'smooth_ice') {
+              const tripSaved = Math.max(0, basePreview.avgTripSec - nextPreview.avgTripSec);
+              impactText = deltaFpm > 0
+                ? `📈 +${formatNumber(deltaFpm)}/min (+${deltaPct.toFixed(1)}%) • -${tripSaved.toFixed(2)}s trip`
+                : `⚡ Faster colony trips (recruit penguins to measure Fish/min)`;
+            } else {
+              impactText = deltaFpm > 0
+                ? `📈 +${formatNumber(deltaFpm)} Fish/min (+${deltaPct.toFixed(1)}%)`
+                : `📈 Scales directly with colony output`;
+            }
+          }
 
           const card = document.createElement('div');
           card.id = `tech-card-${tech.id}`;
-          card.className = `roster-card ${canAfford ? 'can-afford' : ''}`;
+          card.className = `roster-card ${(!isMaxed && canAfford) ? 'can-afford' : ''}`;
 
           card.innerHTML = `
             <div class="penguin-avatar">${tech.icon}</div>
@@ -6213,28 +6372,34 @@
                 <span class="roster-level">${tierLabel}</span>
               </div>
               <div class="roster-desc">${tech.desc}</div>
+              <div class="tech-impact-pill">${impactText}</div>
             </div>
-            <label class="buy-btn ${canAfford ? '' : 'is-disabled'}" role="button" tabindex="${canAfford ? '0' : '-1'}" aria-disabled="${canAfford ? 'false' : 'true'}" data-ios-haptic-label="${canAfford ? '1' : '0'}">
-              <span class="buy-btn-label">RESEARCH +${qty}</span>
-              <span class="buy-btn-cost">🐟 ${formatNumber(cost)}</span>
-            </label>
+            ${isMaxed
+              ? `<span class="buy-btn is-disabled tech-maxed-btn" aria-disabled="true"><span class="buy-btn-label">MAXED</span><span class="buy-btn-cost">-20% Cap</span></span>`
+              : `<label class="buy-btn ${canAfford ? '' : 'is-disabled'}" role="button" tabindex="${canAfford ? '0' : '-1'}" aria-disabled="${canAfford ? 'false' : 'true'}" data-ios-haptic-label="${canAfford ? '1' : '0'}">
+                  <span class="buy-btn-label">RESEARCH +${qty}</span>
+                  <span class="buy-btn-cost">🐟 ${formatNumber(cost)}</span>
+                </label>`
+            }
           `;
 
-          const btn = card.querySelector('.buy-btn');
-          btn.addEventListener('click', () => {
-            if (Number.isFinite(cost) && cost > 0 && state.fish >= cost) {
-              state.fish = Math.max(0, state.fish - cost);
-              state.tech[tech.id] = currentLvl + qty;
-              sound.playLevelUp();
-              showToast(`🔬 Researched ${tech.name} Tier ${currentLvl + qty}${qty > 1 ? ` (+${qty})` : ''}!`, '🔬', { category: 'purchase' });
-              dailyManager.track('tech_upgrades', qty);
-              checkAchievements();
-              syncProgressiveTabs(true);
-              updateMilestoneBarUI();
-              state.save({ immediate: true });
-              updateSheetContent();
-            }
-          });
+          if (!isMaxed) {
+            const btn = card.querySelector('.buy-btn');
+            btn.addEventListener('click', () => {
+              if (!isMaxed && qty > 0 && Number.isFinite(cost) && cost > 0 && state.fish >= cost) {
+                state.fish = Math.max(0, state.fish - cost);
+                state.tech[tech.id] = Math.min(maxLevel, currentLvl + qty);
+                sound.playLevelUp();
+                showToast(`🔬 Researched ${tech.name} Tier ${state.tech[tech.id]}${qty > 1 ? ` (+${qty})` : ''}!`, '🔬', { category: 'purchase' });
+                dailyManager.track('tech_upgrades', qty);
+                checkAchievements();
+                syncProgressiveTabs(true);
+                updateMilestoneBarUI();
+                state.save({ immediate: true });
+                updateSheetContent();
+              }
+            });
+          }
 
           container.appendChild(card);
         });
@@ -6270,18 +6435,52 @@
               <div class="castle-tier-note">Palette: <strong>${activeTheme.name}</strong> • Resets on Rebirth</div>
             </div>
           </div>
-          ${nextTier ? `
-            <div class="castle-upgrade-row">
-              <div class="castle-upgrade-info">
-                <div class="castle-upgrade-next">Next: ${nextTier.name} (Tier ${nextTier.tier})</div>
-                <div class="castle-upgrade-sub">${nextTier.desc}</div>
+          ${nextTier ? (() => {
+            const blueprintPct = nextTier.cost > 0 ? Math.min(100, (state.fish / nextTier.cost) * 100) : 100;
+            const remainingFish = Math.max(0, nextTier.cost - state.fish);
+            const steadyDps = Math.max(0, state.calculatePersistentOfflineDPS());
+            let etaLabel = 'Ready to build!';
+            if (remainingFish > 0) {
+              if (steadyDps > 0.01) {
+                const etaSec = remainingFish / steadyDps;
+                if (etaSec < 60) etaLabel = `~${Math.ceil(etaSec)}s at steady pace`;
+                else if (etaSec < 3600) etaLabel = `~${Math.ceil(etaSec / 60)}m at steady pace`;
+                else if (etaSec < 86400) etaLabel = `~${(etaSec / 3600).toFixed(1)}h at steady pace`;
+                else etaLabel = `~${(etaSec / 86400).toFixed(1)}d at steady pace`;
+              } else {
+                etaLabel = 'Recruit penguins to estimate ETA';
+              }
+            }
+            const stages = [
+              { pct: 25, label: '25% Ice Quarry' },
+              { pct: 50, label: '50% Masonry' },
+              { pct: 75, label: '75% Spires' }
+            ];
+            return `
+              <div class="castle-blueprint-box">
+                <div class="castle-blueprint-header">
+                  <span>📐 Construction Blueprint</span>
+                  <strong>${blueprintPct.toFixed(blueprintPct >= 10 ? 0 : 1)}% • ${etaLabel}</strong>
+                </div>
+                <div class="castle-blueprint-track">
+                  <div class="castle-blueprint-fill" style="width: ${blueprintPct.toFixed(1)}%"></div>
+                </div>
+                <div class="castle-blueprint-checkpoints">
+                  ${stages.map(st => `<span class="castle-cp-chip ${blueprintPct >= st.pct ? 'is-done' : ''}">${blueprintPct >= st.pct ? '✓ ' : ''}${st.label}</span>`).join('')}
+                </div>
               </div>
-              <label id="castle-upgrade-btn" class="buy-btn ${canAffordNextTier ? '' : 'is-disabled'}" role="button" tabindex="${canAffordNextTier ? '0' : '-1'}" aria-disabled="${canAffordNextTier ? 'false' : 'true'}" data-ios-haptic-label="${canAffordNextTier ? '1' : '0'}">
-                <span class="buy-btn-label">BUILD</span>
-                <span class="buy-btn-cost">🐟 ${formatNumber(nextTier.cost)}</span>
-              </label>
-            </div>
-          ` : `
+              <div class="castle-upgrade-row">
+                <div class="castle-upgrade-info">
+                  <div class="castle-upgrade-next">Next: ${nextTier.name} (Tier ${nextTier.tier})</div>
+                  <div class="castle-upgrade-sub">${nextTier.desc}</div>
+                </div>
+                <label id="castle-upgrade-btn" class="buy-btn ${canAffordNextTier ? '' : 'is-disabled'}" role="button" tabindex="${canAffordNextTier ? '0' : '-1'}" aria-disabled="${canAffordNextTier ? 'false' : 'true'}" data-ios-haptic-label="${canAffordNextTier ? '1' : '0'}">
+                  <span class="buy-btn-label">BUILD</span>
+                  <span class="buy-btn-cost">🐟 ${formatNumber(nextTier.cost)}</span>
+                </label>
+              </div>
+            `;
+          })() : `
             <div class="castle-maxed-banner">👑 Grand Glacial Palace Complete — Max Architectural Tier Reached!</div>
           `}
           <div class="castle-themes-header">
@@ -6351,17 +6550,21 @@
           : ((state.totalRebirths || 0) >= minHoleRebirths);
         const activeHotspotIdNow = state.getActiveHotspotHoleId();
 
+        const expansionBonusPct = CoreEconomy && typeof CoreEconomy.calculateExpansionHoleBonusPct === 'function'
+          ? CoreEconomy.calculateExpansionHoleBonusPct(unlockedHoles)
+          : Math.max(0, unlockedHoles - 3) * 5;
+
         const holesCard = document.createElement('div');
         holesCard.id = 'glacier-fishing-holes-card';
         holesCard.className = 'glacier-section-card';
         holesCard.innerHTML = `
           <div class="glacier-card-header">
             <div class="glacier-card-title">🕳️ Ice Fishing Holes</div>
-            <span class="glacier-holes-pill">${unlockedHoles} / ${maxHoles} Open</span>
+            <span class="glacier-holes-pill">${unlockedHoles} / ${maxHoles} Open${expansionBonusPct > 0 ? ` • +${expansionBonusPct}% Catch` : ''}</span>
           </div>
           <div class="hole-capacity-row">
-            <span>Active Diving Capacity: <strong>${totalSlots} / ${maxSlots} slots</strong></span>
-            <span class="hole-reset-hint">Resets to 3 on Rebirth</span>
+            <span>Diving Capacity: <strong>${totalSlots}/${maxSlots} slots</strong> • Bonus: <strong style="color:#34d399;">+${expansionBonusPct}% Catch</strong></span>
+            <span class="hole-reset-hint">Holes 4–6 add +5% catch each • Resets on Rebirth</span>
           </div>
           <div class="hole-progress-track">
             <div class="hole-progress-fill" style="width: ${slotPct}%"></div>
@@ -6652,16 +6855,26 @@
         const streakCount = dailyManager.streakCount || 0;
         const bestStreak = dailyManager.bestStreak || 0;
         const permanentBonusPct = dailyManager.permanentFishBonusPct || 0;
+        const permanentBonusText = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
+          ? CoreDaily.formatBonusPct(permanentBonusPct)
+          : Number(permanentBonusPct.toFixed(1)).toString();
+        const nextStreakDay = streakCount + 1;
+        const nextDayGainPct = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.getStreakDayBonusGain === 'function')
+          ? CoreDaily.getStreakDayBonusGain(nextStreakDay)
+          : (nextStreakDay <= 30 ? 2 : (nextStreakDay <= 100 ? 1 : 0.5));
+        const nextDayGainText = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
+          ? CoreDaily.formatBonusPct(nextDayGainPct)
+          : Number(nextDayGainPct.toFixed(1)).toString();
         const totalGoalsCompleted = dailyManager.totalGoalsCompleted || 0;
         const scaleTier = dailyManager.getGoalScaleTier(totalGoalsCompleted);
         const scaleMultPct = Math.round((dailyManager.getGoalScaleMultiplier(totalGoalsCompleted) - 1) * 100);
         const todaySecured = dailyManager.lastStreakDateKey === dailyManager.dateKey;
 
-        let streakSubtitle = 'Complete goals on consecutive days to start a streak & earn permanent fish!';
+        let streakSubtitle = 'Complete goals on consecutive days to earn permanent fish (+2%/d d1–30, +1%/d d31–100, +0.5%/d d101+)!';
         if (todaySecured) {
-          streakSubtitle = 'Today\'s streak secured ✓ • Next consecutive day grants +2% permanent fish!';
+          streakSubtitle = `Today's streak secured ✓ • Day ${nextStreakDay} grants +${nextDayGainText}% permanent fish!`;
         } else if (streakCount > 0) {
-          streakSubtitle = `Claim any goal today to hit ${streakCount + 1} days & earn +2% permanent fish!`;
+          streakSubtitle = `Claim any goal today to hit Day ${nextStreakDay} & earn +${nextDayGainText}% permanent fish!`;
         }
 
         const streakBanner = document.createElement('div');
@@ -6675,12 +6888,13 @@
               </div>
               <div class="daily-streak-sub">${streakSubtitle}</div>
             </div>
-            <div class="daily-streak-bonus-pill">+${permanentBonusPct}%<br><span style="font-size:9px;opacity:0.9;">Permanent Fish</span></div>
+            <div class="daily-streak-bonus-pill">+${permanentBonusText}%<br><span style="font-size:9px;opacity:0.9;">Permanent Fish</span></div>
           </div>
           <div class="daily-streak-meta-row">
             <span class="daily-meta-chip">🏆 Best: ${bestStreak}d</span>
             <span class="daily-meta-chip">📈 Goal Tier ${scaleTier} (+${scaleMultPct}% scale)</span>
-            <span class="daily-meta-chip">🎯 ${totalGoalsCompleted} Completed</span>
+            <span class="daily-meta-chip">🎯 ${totalGoalsCompleted} Done</span>
+            <span class="daily-meta-chip">✨ Next: +${nextDayGainText}%/d</span>
           </div>
         `;
         container.appendChild(streakBanner);
@@ -6766,10 +6980,16 @@
         const nextShardThreshold = Math.pow(pendingShards + 1, 3) * 150000;
         const currentMultiplierPct = CoreEconomy
           ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards)
-          : Number((state.prestigeShards * 1.25).toFixed(2)).toString();
+          : Number((state.prestigeShards * 2).toFixed(2)).toString();
         const nextMultiplierPct = CoreEconomy
           ? CoreEconomy.formatPrestigeBonusPct(pendingShards)
-          : Number((pendingShards * 1.25).toFixed(2)).toString();
+          : Number((pendingShards * 2).toFixed(2)).toString();
+        const rebirthSpeedBonusPct = CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function'
+          ? CoreEconomy.calculateRebirthSpeedBonusPct(state.totalRebirths)
+          : Math.min(100, Math.floor((state.totalRebirths || 0) / 3) * 2);
+        const nextSpeedMilestone = CoreEconomy && typeof CoreEconomy.getNextRebirthSpeedMilestone === 'function'
+          ? CoreEconomy.getNextRebirthSpeedMilestone(state.totalRebirths)
+          : ((Math.floor((state.totalRebirths || 0) / 3) + 1) * 3);
         const preservedList = (state.collectedPerks || []).filter(p => p.rarity === 'legendary' || p.rarity === 'mythic');
         const preservedCount = preservedList.length;
 
@@ -6779,8 +6999,19 @@
           <div class="prestige-shard-icon">💎</div>
           <div class="prestige-title">Glacial Rebirth</div>
           <p style="font-size: 12px; color: #cbd5e1; line-height: 1.4;">
-            Shatter the current ice shelf into celestial Frost Essence (+1.25% permanent production each). Resets fish, colony recruits, research, Ice Castle upgrades, expansion fishing holes, and Colony Wardrobe hats.
+            Shatter the current ice shelf into celestial Frost Essence (+2% permanent production each). Every 3 Glacial Rebirths also grants a permanent +2% colony collection speed boost!
           </p>
+          <div class="rebirth-evolution-box">
+            <div class="rebirth-evo-header">
+              <span>⚡ Rebirth Evolution</span>
+              <strong>+${rebirthSpeedBonusPct}% Colony Speed</strong>
+            </div>
+            <div class="rebirth-evo-sub">
+              ${nextSpeedMilestone
+                ? `Completed ${state.totalRebirths || 0} Rebirth${(state.totalRebirths || 0) === 1 ? '' : 's'} • Next +2% permanent speed at Rebirth #${nextSpeedMilestone}`
+                : `MAX EVOLUTION REACHED (+100% permanent collection speed)!`}
+            </div>
+          </div>
           <div style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px; text-align: left; font-size: 11px; line-height: 1.4; color: #fde68a;">
             🛡️ <strong>Perk Preservation Rule:</strong>
             All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong>, which remain active across all Glacial Rebirth cycles.
@@ -6789,7 +7020,7 @@
             </div>
           </div>
           <div style="background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px;">
-            <div style="font-size: 11px; color: #94a3b8;">Current Frost Essence (+1.25% each)</div>
+            <div style="font-size: 11px; color: #94a3b8;">Current Frost Essence (+2% each)</div>
             <div class="prestige-stat-val">${state.prestigeShards} 💎 (+${currentMultiplierPct}% Fish/min)</div>
           </div>
           <div style="background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px;">
@@ -7013,11 +7244,19 @@
           <div class="stats-grid">
             <div class="stat-card">
               <div class="stat-card-header">💎 Frost Bonus</div>
-              <div class="stat-card-val" style="color: #c084fc;">+${CoreEconomy ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards) : Number((state.prestigeShards * 1.25).toFixed(2))}%</div>
+              <div class="stat-card-val" style="color: #c084fc;">+${CoreEconomy ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards) : Number((state.prestigeShards * 2).toFixed(2))}%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-header">⚡ Rebirth Evolution</div>
+              <div class="stat-card-val" style="color: #7dd3fc;">+${CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function' ? CoreEconomy.calculateRebirthSpeedBonusPct(state.totalRebirths) : Math.min(100, Math.floor((state.totalRebirths || 0) / 3) * 2)}% Speed</div>
             </div>
             <div class="stat-card">
               <div class="stat-card-header">🧊 Glacier Level Bonus</div>
               <div class="stat-card-val" style="color: #38bdf8;">+${glacierBonusPctText}%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-header">🕳️ Expansion Holes</div>
+              <div class="stat-card-val" style="color: #34d399;">+${CoreEconomy && typeof CoreEconomy.calculateExpansionHoleBonusPct === 'function' ? CoreEconomy.calculateExpansionHoleBonusPct(state.fishingHolesUnlocked) : Math.max(0, (state.fishingHolesUnlocked || 3) - 3) * 5}% Catch</div>
             </div>
             <div class="stat-card">
               <div class="stat-card-header">🎣 Catch Multiplier</div>
@@ -7029,7 +7268,7 @@
             </div>
             <div class="stat-card">
               <div class="stat-card-header">🔥 Daily Streak Bonus</div>
-              <div class="stat-card-val" style="color: #fde68a;">+${dailyManager.permanentFishBonusPct || 0}% (${dailyManager.streakCount || 0}d)</div>
+              <div class="stat-card-val" style="color: #fde68a;">+${(typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function') ? CoreDaily.formatBonusPct(dailyManager.permanentFishBonusPct || 0) : Number((dailyManager.permanentFishBonusPct || 0).toFixed(1))}% (${dailyManager.streakCount || 0}d)</div>
             </div>
             <div class="stat-card">
               <div class="stat-card-header">${state.getCurrentWeather().icon} Polar Weather</div>
@@ -7876,6 +8115,11 @@
               state.advanceWeather(Math.min(offlineRes.rawElapsedSec, 86400));
             }
             if (offlineRes.earned > 0) {
+              state.lastOfflineBreakdownMeta = {
+                rawElapsedSec: offlineRes.rawElapsedSec || 0,
+                effectiveSec: offlineRes.effectiveSec || 0,
+                capped: Boolean(offlineRes.capped)
+              };
               showOfflineModal(offlineRes.earned);
             }
             state.lastSaveTime = resumeNow;

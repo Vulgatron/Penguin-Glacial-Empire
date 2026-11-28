@@ -11,9 +11,13 @@
   const MAX_SAFE_RESOURCE = 1e300;
   const MAX_COUNT = 1e7;
   const MAX_GLACIER_LEVEL = 10000;
-  const PRESTIGE_BONUS_PER_SHARD = 0.0125;          // +1.25% per Frost Essence (75% reduction from +5%)
+  const PRESTIGE_BONUS_PER_SHARD = 0.02;            // +2.0% per Frost Essence (Update 2.8.0)
+  const REBIRTH_SPEED_MILESTONE_INTERVAL = 3;       // Permanent +2% collection speed every 3 Rebirths
+  const REBIRTH_SPEED_BONUS_PER_STEP = 0.02;
+  const REBIRTH_SPEED_MAX_BONUS = 1.0;              // Safe +100% cap (2.0x) at 150 Rebirths
   const MIN_FISHING_HOLES = 3;
   const MAX_FISHING_HOLES = 6;
+  const EXPANSION_HOLE_CATCH_BONUS = 0.05;          // +5% colony catch yield per unlocked expansion hole (4-6 -> up to +15%)
   const FISHING_HOLES_MIN_REBIRTHS = 5;             // Additional fishing holes (4-6) require 5 Glacial Rebirths
   const WARDROBE_MIN_REBIRTHS = 6;                  // Colony Wardrobe unlocks after 6 Glacial Rebirths
   const MAX_IGLOO_TIER = 5;
@@ -27,10 +31,15 @@
   const COLONY_CAP_PER_GLACIER_LEVEL = 5;
   const COLONY_CAP_PER_REBIRTH = 10;
 
-  // Aurora Blessing cadence & nerfed Resonance Coils
+  // Aurora Blessing cadence & reworked percentage Resonance Coils (Update 2.8.0)
   const AURORA_BASE_INTERVAL_SEC = 540;             // 9 minutes base
-  const AURORA_COILS_REDUCTION_PER_LEVEL = 1;       // -1s per Resonance Coils level
+  const AURORA_COILS_REDUCTION_PCT_PER_LEVEL = 0.02;// -2% cooldown per level
+  const AURORA_COILS_MAX_LEVEL = 10;                // Tier 10 max (-20% -> 432s)
+  const AURORA_COILS_MAX_REDUCTION_PCT = 0.20;
   const AURORA_MIN_INTERVAL_SEC = 420;              // 7 minutes hard floor
+
+  // Bioluminescent Krill active tap DPS synergy (Update 2.8.0)
+  const KRILL_TAP_DPS_PCT_PER_LEVEL = 0.005;        // +0.5% persistent colony DPS per tap per level
 
   // Duplicate owned Legendary/Mythic perk instant fish conversion
   const DUPLICATE_LEGENDARY_FISH_SECONDS = 120;
@@ -248,9 +257,9 @@
     { id: 1, name: 'West Starter Hole', desc: 'Shallow glacier cove near the western ridge', slots: 10, xRatio: 0.22, yRatio: 0.73, radiusX: 44, radiusY: 20, rippleOffset: 0.0, cost: 0, starter: true },
     { id: 2, name: 'Center Starter Hole', desc: 'Main colony plunge basin right below the igloo', slots: 10, xRatio: 0.50, yRatio: 0.81, radiusX: 50, radiusY: 22, rippleOffset: 1.2, cost: 0, starter: true },
     { id: 3, name: 'East Starter Hole', desc: 'Sheltered drift channel along the eastern shelf', slots: 10, xRatio: 0.78, yRatio: 0.74, radiusX: 44, radiusY: 20, rippleOffset: 2.4, cost: 0, starter: true },
-    { id: 4, name: 'Western Shelf Basin', desc: 'Carved outer ice basin expanding west-flank diving (Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.16, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 0.6, cost: 150000, starter: false },
-    { id: 5, name: 'Eastern Shelf Basin', desc: 'Deep twilight fishing pool on the eastern shelf (Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.84, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 1.8, cost: 2500000, starter: false },
-    { id: 6, name: 'Deep Abyssal Rift', desc: 'Central thermal fissure teeming with midnight schools (Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.50, yRatio: 0.67, radiusX: 44, radiusY: 19, rippleOffset: 3.0, cost: 50000000, starter: false }
+    { id: 4, name: 'Western Shelf Basin', desc: 'Carved outer ice basin (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.16, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 0.6, cost: 150000, starter: false },
+    { id: 5, name: 'Eastern Shelf Basin', desc: 'Deep twilight fishing pool (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.84, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 1.8, cost: 2500000, starter: false },
+    { id: 6, name: 'Deep Abyssal Rift', desc: 'Central thermal fissure (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.50, yRatio: 0.67, radiusX: 44, radiusY: 19, rippleOffset: 3.0, cost: 50000000, starter: false }
   ];
 
   function sanitizeFiniteNumber(value, fallback = 0, min = 0, max = MAX_SAFE_RESOURCE) {
@@ -387,9 +396,53 @@
     return sanitizeInteger(totalRebirths, 0, 0, 1e6) >= WARDROBE_MIN_REBIRTHS;
   }
 
+  function calculateRebirthSpeedMultiplier(totalRebirths = 0) {
+    const reb = sanitizeInteger(totalRebirths, 0, 0, 1e6);
+    const steps = Math.floor(reb / REBIRTH_SPEED_MILESTONE_INTERVAL);
+    const bonus = Math.min(REBIRTH_SPEED_MAX_BONUS, steps * REBIRTH_SPEED_BONUS_PER_STEP);
+    return 1 + bonus;
+  }
+
+  function calculateRebirthSpeedBonusPct(totalRebirths = 0) {
+    const mult = calculateRebirthSpeedMultiplier(totalRebirths);
+    return Math.round((mult - 1) * 100);
+  }
+
+  function getNextRebirthSpeedMilestone(totalRebirths = 0) {
+    const reb = sanitizeInteger(totalRebirths, 0, 0, 1e6);
+    const maxRebirthsForBonus = Math.ceil(REBIRTH_SPEED_MAX_BONUS / REBIRTH_SPEED_BONUS_PER_STEP) * REBIRTH_SPEED_MILESTONE_INTERVAL;
+    if (reb >= maxRebirthsForBonus) return null;
+    return (Math.floor(reb / REBIRTH_SPEED_MILESTONE_INTERVAL) + 1) * REBIRTH_SPEED_MILESTONE_INTERVAL;
+  }
+
+  function calculateExpansionHoleYieldMultiplier(fishingHolesUnlocked = MIN_FISHING_HOLES) {
+    const unlocked = sanitizeInteger(fishingHolesUnlocked, MIN_FISHING_HOLES, MIN_FISHING_HOLES, MAX_FISHING_HOLES);
+    const expansionCount = Math.max(0, unlocked - MIN_FISHING_HOLES);
+    return 1 + expansionCount * EXPANSION_HOLE_CATCH_BONUS;
+  }
+
+  function calculateExpansionHoleBonusPct(fishingHolesUnlocked = MIN_FISHING_HOLES) {
+    const mult = calculateExpansionHoleYieldMultiplier(fishingHolesUnlocked);
+    return Math.round((mult - 1) * 100);
+  }
+
   function calculateAuroraIntervalSec(coilsLevel = 0) {
     const lvl = sanitizeInteger(coilsLevel, 0, 0, 1e6);
-    return Math.max(AURORA_MIN_INTERVAL_SEC, AURORA_BASE_INTERVAL_SEC - lvl * AURORA_COILS_REDUCTION_PER_LEVEL);
+    const effectiveLvl = Math.min(AURORA_COILS_MAX_LEVEL, lvl);
+    const reductionPct = Math.min(
+      AURORA_COILS_MAX_REDUCTION_PCT,
+      effectiveLvl * AURORA_COILS_REDUCTION_PCT_PER_LEVEL
+    );
+    const raw = Math.round(AURORA_BASE_INTERVAL_SEC * (1 - reductionPct));
+    return Math.max(AURORA_MIN_INTERVAL_SEC, raw);
+  }
+
+  function calculateKrillTapDpsBonus(krillLevel = 0, persistentDps = 0) {
+    const lvl = sanitizeInteger(krillLevel, 0, 0, 1e6);
+    const safeDps = sanitizeFiniteNumber(persistentDps, 0, 0, MAX_SAFE_RESOURCE);
+    if (lvl <= 0 || safeDps <= 0) return 0;
+    const bonus = safeDps * lvl * KRILL_TAP_DPS_PCT_PER_LEVEL;
+    return sanitizeFiniteNumber(bonus, 0, 0, MAX_SAFE_RESOURCE);
   }
 
   function calculateDuplicatePerkFishBonus(rarity, persistentDps = 0) {
@@ -513,7 +566,13 @@
   function calculateBulkTechPurchase(techDef, currentLevel, availableFish, multiplier, maxBulk = 500) {
     const fish = sanitizeFiniteNumber(availableFish, 0, 0, MAX_SAFE_RESOURCE);
     const lvl = sanitizeInteger(currentLevel, 0, 0, MAX_COUNT);
-    const cap = sanitizeInteger(maxBulk, 500, 1, 1000);
+    const hasMaxLevel = Boolean(techDef && Number.isFinite(Number(techDef.maxLevel)) && Number(techDef.maxLevel) > 0);
+    const maxLevel = hasMaxLevel ? Math.floor(Number(techDef.maxLevel)) : MAX_COUNT;
+    const remainingLevels = hasMaxLevel ? Math.max(0, maxLevel - lvl) : MAX_COUNT;
+    if (hasMaxLevel && remainingLevels <= 0) {
+      return { qty: 0, cost: 0, canAfford: false, maxed: true };
+    }
+    const cap = Math.min(sanitizeInteger(maxBulk, 500, 1, 1000), remainingLevels);
 
     if (multiplier === 'MAX') {
       let tempFish = fish;
@@ -534,12 +593,12 @@
 
       if (affordableQty === 0) {
         const singleCost = calculateTechCost(techDef, lvl);
-        return { qty: 1, cost: singleCost, canAfford: fish >= singleCost };
+        return { qty: 1, cost: singleCost, canAfford: fish >= singleCost, maxed: false };
       }
-      return { qty: affordableQty, cost: totalCost, canAfford: fish >= totalCost };
+      return { qty: affordableQty, cost: totalCost, canAfford: fish >= totalCost, maxed: false };
     }
 
-    const qty = sanitizeInteger(multiplier, 1, 1, cap);
+    const qty = Math.min(sanitizeInteger(multiplier, 1, 1, cap), cap);
     let totalCost = 0;
     for (let i = 0; i < qty; i++) {
       totalCost += calculateTechCost(techDef, lvl + i);
@@ -548,7 +607,7 @@
         break;
       }
     }
-    return { qty, cost: totalCost, canAfford: fish >= totalCost && totalCost < MAX_SAFE_RESOURCE };
+    return { qty, cost: totalCost, canAfford: fish >= totalCost && totalCost < MAX_SAFE_RESOURCE, maxed: false };
   }
 
   /**
@@ -629,6 +688,42 @@
       effectiveSec,
       capped: rawElapsedSec > OFFLINE_FULL_CAP_SECONDS,
       clockMovedBackward: false
+    };
+  }
+
+  /**
+   * Produces a transparent breakdown of an offline catch reward separating base colony fishing,
+   * Glacial Rebirth Frost Essence multiplier, Permanent Daily Streak bonus, and >24h diminishing returns.
+   */
+  function calculateOfflineBreakdown(params = {}) {
+    const totalEarned = Math.max(0, Math.floor(sanitizeFiniteNumber(params.totalEarned, 0, 0, MAX_SAFE_RESOURCE)));
+    const rawElapsedSec = Math.max(0, sanitizeFiniteNumber(params.rawElapsedSec, 0, 0, 365 * 86400));
+    const clampedSec = Math.min(rawElapsedSec, OFFLINE_MAX_SECONDS);
+    const fullSec = Math.min(clampedSec, OFFLINE_FULL_CAP_SECONDS);
+    const diminishedSec = Math.max(0, clampedSec - OFFLINE_FULL_CAP_SECONDS);
+    const cappedAtMax = rawElapsedSec > OFFLINE_MAX_SECONDS;
+    const prestigeMult = calculatePrestigeMultiplier(params.prestigeShards || 0);
+    const prestigePct = calculatePrestigeBonusPct(params.prestigeShards || 0);
+    const dailyBonusPct = Math.max(0, sanitizeFiniteNumber(params.dailyBonusPct, 0, 0, 10000));
+    const dailyMult = 1 + dailyBonusPct / 100;
+
+    const baseColonyFish = Math.floor(totalEarned / Math.max(1, prestigeMult * dailyMult));
+    const afterRebirth = Math.floor(baseColonyFish * prestigeMult);
+    const rebirthShareFish = Math.max(0, afterRebirth - baseColonyFish);
+    const dailyShareFish = Math.max(0, totalEarned - baseColonyFish - rebirthShareFish);
+
+    return {
+      totalEarned,
+      baseColonyFish,
+      rebirthShareFish,
+      dailyShareFish,
+      prestigePct,
+      dailyBonusPct,
+      rawElapsedSec,
+      fullSec,
+      diminishedSec,
+      hasDiminishingReturns: diminishedSec > 0,
+      cappedAtMax
     };
   }
 
@@ -721,8 +816,12 @@
     MAX_COUNT,
     MAX_GLACIER_LEVEL,
     PRESTIGE_BONUS_PER_SHARD,
+    REBIRTH_SPEED_MILESTONE_INTERVAL,
+    REBIRTH_SPEED_BONUS_PER_STEP,
+    REBIRTH_SPEED_MAX_BONUS,
     MIN_FISHING_HOLES,
     MAX_FISHING_HOLES,
+    EXPANSION_HOLE_CATCH_BONUS,
     FISHING_HOLES_MIN_REBIRTHS,
     WARDROBE_MIN_REBIRTHS,
     MAX_IGLOO_TIER,
@@ -732,8 +831,11 @@
     COLONY_CAP_PER_GLACIER_LEVEL,
     COLONY_CAP_PER_REBIRTH,
     AURORA_BASE_INTERVAL_SEC,
-    AURORA_COILS_REDUCTION_PER_LEVEL,
+    AURORA_COILS_REDUCTION_PCT_PER_LEVEL,
+    AURORA_COILS_MAX_LEVEL,
+    AURORA_COILS_MAX_REDUCTION_PCT,
     AURORA_MIN_INTERVAL_SEC,
+    KRILL_TAP_DPS_PCT_PER_LEVEL,
     DUPLICATE_LEGENDARY_FISH_SECONDS,
     DUPLICATE_MYTHIC_FISH_SECONDS,
     IGLOO_TIERS,
@@ -765,6 +867,11 @@
     calculatePrestigeMultiplier,
     calculatePrestigeBonusPct,
     formatPrestigeBonusPct,
+    calculateRebirthSpeedMultiplier,
+    calculateRebirthSpeedBonusPct,
+    getNextRebirthSpeedMilestone,
+    calculateExpansionHoleYieldMultiplier,
+    calculateExpansionHoleBonusPct,
     getIglooTierDef,
     getNextIglooTierDef,
     getIglooThemeDef,
@@ -774,6 +881,7 @@
     canUnlockAdditionalFishingHoles,
     isWardrobeUnlocked,
     calculateAuroraIntervalSec,
+    calculateKrillTapDpsBonus,
     calculateDuplicatePerkFishBonus,
     computeSafeFrameDeltaSec,
     positiveModulo,
@@ -784,6 +892,7 @@
     calculateBulkTechPurchase,
     calculateSleepDutyFactor,
     calculateOfflineEarnings,
+    calculateOfflineBreakdown,
     computeGoldenFishCooldownStep,
     computeGoldenFishNextCooldown,
     computeGoldenFishPosition,

@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-import { runProfileSimulation, runMultiDayFrostedCitadelSimulation } from './pacing-simulator.mjs';
+import {
+  runProfileSimulation,
+  runMultiDayFrostedCitadelSimulation,
+  runLateGameRebirthStressTest
+} from './pacing-simulator.mjs';
 
 const require = createRequire(import.meta.url);
 const Economy = require('../js/economy.js');
@@ -108,33 +112,83 @@ test('Economy: bulk penguin and tech purchases handle fixed qty, MAX, and insuff
   assert.equal(fullCapBuy.canAfford, false);
   assert.equal(fullCapBuy.capReached, true);
 
-  // Update 2.7.2: Prestige gates, 9m Aurora cadence with -1s/lv Coils & 7m floor, duplicate Legendary/Mythic fish bonus
+  // Update 2.8.0: Prestige gates, percentage Aurora Coils (-2%/lv, max Lv 10 -> 432s), duplicate Legendary/Mythic fish bonus
   assert.equal(Economy.canUnlockAdditionalFishingHoles(4), false);
   assert.equal(Economy.canUnlockAdditionalFishingHoles(5), true);
   assert.equal(Economy.isWardrobeUnlocked(5), false);
   assert.equal(Economy.isWardrobeUnlocked(6), true);
   assert.equal(Economy.calculateAuroraIntervalSec(0), 540);
-  assert.equal(Economy.calculateAuroraIntervalSec(10), 530);
-  assert.equal(Economy.calculateAuroraIntervalSec(500), 420);
+  assert.equal(Economy.calculateAuroraIntervalSec(5), 486);  // -10%
+  assert.equal(Economy.calculateAuroraIntervalSec(10), 432); // -20% cap
+  assert.equal(Economy.calculateAuroraIntervalSec(50), 432); // capped at Lv 10 (-20%)
+  assert.ok(Economy.calculateAuroraIntervalSec(500) >= Economy.AURORA_MIN_INTERVAL_SEC);
+  const coilsDef = GameData.GLACIER_TECH.find(t => t.id === 'aurora_coils');
+  const maxedCoils = Economy.calculateBulkTechPurchase(coilsDef, 10, 1e12, 10);
+  assert.equal(maxedCoils.maxed, true);
+  assert.equal(maxedCoils.qty, 0);
+  assert.equal(maxedCoils.canAfford, false);
+  const clampedCoils = Economy.calculateBulkTechPurchase(coilsDef, 8, 1e12, 10);
+  assert.equal(clampedCoils.qty, 2);
+  assert.equal(clampedCoils.maxed, false);
+
   assert.deepEqual(Economy.calculateDuplicatePerkFishBonus('legendary', 100), { fish: 12000, seconds: 120 });
   assert.deepEqual(Economy.calculateDuplicatePerkFishBonus('mythic', 100), { fish: 24000, seconds: 240 });
   assert.deepEqual(Economy.calculateDuplicatePerkFishBonus('legendary', 0), { fish: 250, seconds: 120 });
   assert.deepEqual(Economy.calculateDuplicatePerkFishBonus('mythic', 0), { fish: 500, seconds: 240 });
 });
 
-test('Economy: prestige shards (+1.25% each, 75% reduced) and glacier level scaling preserve progression rules', () => {
-  assert.equal(Economy.PRESTIGE_BONUS_PER_SHARD, 0.0125);
+test('Economy: Glacial Rebirth (+2% per Essence, Rebirth Evolution speed), Krill DPS taps, Expansion Holes (+5%), and Offline Breakdown', () => {
+  assert.equal(Economy.PRESTIGE_BONUS_PER_SHARD, 0.02);
   assert.equal(Economy.calculatePendingPrestigeShards(149_999), 0);
   assert.equal(Economy.calculatePendingPrestigeShards(150_000), 1);
   assert.equal(Economy.calculatePendingPrestigeShards(150_000 * 8), 2);
-  assert.equal(Economy.calculatePrestigeMultiplier(20), 1.25);
-  assert.equal(Economy.calculatePrestigeMultiplier(80), 2.0);
-  assert.equal(Economy.calculatePrestigeBonusPct(1), 1.25);
-  assert.equal(Economy.formatPrestigeBonusPct(1), '1.25');
-  assert.equal(Economy.formatPrestigeBonusPct(4), '5');
-  assert.equal(Economy.formatPrestigeBonusPct(20), '25');
+  assert.equal(Economy.calculatePrestigeMultiplier(20), 1.4);
+  assert.equal(Economy.calculatePrestigeMultiplier(50), 2.0);
+  assert.equal(Economy.calculatePrestigeBonusPct(1), 2);
+  assert.equal(Economy.formatPrestigeBonusPct(1), '2');
+  assert.equal(Economy.formatPrestigeBonusPct(4), '8');
+  assert.equal(Economy.formatPrestigeBonusPct(25), '50');
   assert.equal(Economy.calculateLevelRequirement(1), Math.floor(150 * 1.32));
   assert.equal(Number.isFinite(Economy.calculateLevelRequirement(9999)), true);
+
+  // Rebirth Evolution speed (+2% per 3 Rebirths, capped at +100% at 150 Rebirths)
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(0), 0);
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(2), 0);
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(3), 2);
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(9), 6);
+  assert.equal(Economy.calculateRebirthSpeedMultiplier(15), 1.1);
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(150), 100);
+  assert.equal(Economy.calculateRebirthSpeedBonusPct(300), 100);
+  assert.equal(Economy.getNextRebirthSpeedMilestone(0), 3);
+  assert.equal(Economy.getNextRebirthSpeedMilestone(3), 6);
+  assert.equal(Economy.getNextRebirthSpeedMilestone(150), null);
+
+  // Bioluminescent Krill DPS tap scaling (+0.5% persistent DPS per level)
+  assert.equal(Economy.calculateKrillTapDpsBonus(0, 1000), 0);
+  assert.equal(Economy.calculateKrillTapDpsBonus(1, 1000), 5);
+  assert.equal(Economy.calculateKrillTapDpsBonus(10, 1000), 50);
+
+  // Expansion Fishing Holes (+5% catch yield per hole 4..6 -> +5%, +10%, +15%)
+  assert.equal(Economy.calculateExpansionHoleBonusPct(3), 0);
+  assert.equal(Economy.calculateExpansionHoleBonusPct(4), 5);
+  assert.equal(Economy.calculateExpansionHoleBonusPct(5), 10);
+  assert.equal(Economy.calculateExpansionHoleBonusPct(6), 15);
+  assert.ok(Math.abs(Economy.calculateExpansionHoleYieldMultiplier(6) - 1.15) < 1e-9);
+
+  // Sleep duty factor reduces offline rate realistically without zeroing out
+  const sleepDuty = Economy.calculateSleepDutyFactor({ tripSeconds: 10, lazyFraction: 0.25, visibleColonyCount: 12 });
+  assert.ok(sleepDuty > 0.7 && sleepDuty < 1.0, `Expected sleepDuty in (0.7, 1.0), got ${sleepDuty}`);
+
+  // Offline Earnings Breakdown sums cleanly to totalEarned
+  const bd = Economy.calculateOfflineBreakdown({
+    totalEarned: 10000,
+    rawElapsedSec: 30 * 3600,
+    prestigeShards: 25,   // +50%
+    dailyBonusPct: 20     // +20%
+  });
+  assert.equal(bd.baseColonyFish + bd.rebirthShareFish + bd.dailyShareFish, 10000);
+  assert.ok(bd.rebirthShareFish > 0 && bd.dailyShareFish > 0);
+  assert.equal(bd.hasDiminishingReturns, true);
 });
 
 test('Economy: Igloo-to-Ice-Castle tiers, color palettes, purchasable fishing holes, and safe frame timing', () => {
@@ -353,6 +407,39 @@ test('DailySystem: 3 AM cycle rollover, streak increments, idempotence, and miss
   const afterGap = DailySystem.syncStreakForCycle(day2, '2026-05-18');
   assert.equal(afterGap.streakCount, 0);
   assert.equal(afterGap.bestStreak, 2);
+
+  // Update 2.8.0: Diminishing returns curve (2% d1-30, 1% d31-100, 0.5% d101+) & grandfathering of existing saves
+  assert.equal(DailySystem.getStreakDayBonusGain(2), 2);
+  assert.equal(DailySystem.getStreakDayBonusGain(30), 2);
+  assert.equal(DailySystem.getStreakDayBonusGain(31), 1);
+  assert.equal(DailySystem.getStreakDayBonusGain(100), 1);
+  assert.equal(DailySystem.getStreakDayBonusGain(101), 0.5);
+
+  // Existing veteran save with 160% accrued bonus on day 80 is grandfathered cleanly, next day adds +1% -> 161%
+  const veteranDay81 = DailySystem.applyStreakForGoalClaim(
+    { streakCount: 80, bestStreak: 80, lastStreakDateKey: '2026-05-14', permanentFishBonusPct: 160 },
+    '2026-05-15'
+  );
+  assert.equal(veteranDay81.bonusGainPct, 1);
+  assert.equal(veteranDay81.permanentFishBonusPct, 161);
+
+  // Day 101 adds +0.5% and preserves decimal precision through sanitization
+  const veteranDay101 = DailySystem.applyStreakForGoalClaim(
+    { streakCount: 100, bestStreak: 100, lastStreakDateKey: '2026-05-14', permanentFishBonusPct: 128 },
+    '2026-05-15'
+  );
+  assert.equal(veteranDay101.bonusGainPct, 0.5);
+  assert.equal(veteranDay101.permanentFishBonusPct, 128.5);
+  assert.equal(DailySystem.formatBonusPct(128.5), '128.5');
+  assert.equal(DailySystem.formatBonusPct(128.0), '128');
+  const sanitizedDaily = DailySystem.sanitizeDailyObjectivesState({
+    dateKey: '2026-05-15',
+    streakCount: 101,
+    bestStreak: 101,
+    lastStreakDateKey: '2026-05-15',
+    permanentFishBonusPct: 128.5
+  });
+  assert.equal(sanitizedDaily.permanentFishBonusPct, 128.5);
 });
 
 test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototype keys/future clocks', () => {
@@ -647,11 +734,23 @@ test('SkyEvents: rare standalone Shooting Stars (3–4.5m) in top 20% sky & Kril
   assert.equal(ctrl.activeKrill, null);
 });
 
-test('GameData & SceneRenderer & DailyManager: 40-perk pool, nerfed Coils, v2.7.2 release metadata, and Hotspot/Landmark rendering', () => {
+test('GameData & SceneRenderer & DailyManager: 40-perk pool, DPS-scaled Trivial perks, Polar Harmony, reworked Coils, v2.8.0 metadata, and Hotspot/Landmark rendering', () => {
   assert.equal(GameData.PENGUIN_SPECIES.length, 5);
   assert.equal(GameData.GLACIER_TECH.length, 6);
   const coils = GameData.GLACIER_TECH.find(t => t.id === 'aurora_coils');
-  assert.equal(coils.effect, 1);
+  assert.equal(coils.effect, 0.02);
+  assert.equal(coils.maxLevel, 10);
+
+  // 5 Colony Synergies including Polar Harmony (all 5 species -> +10% All Fish & +5% Dive Speed)
+  assert.equal(GameData.COLONY_SYNERGIES.length, 5);
+  const harmony = GameData.COLONY_SYNERGIES.find(s => s.id === 'syn_polar_harmony');
+  assert.ok(harmony, 'Expected syn_polar_harmony Colony Synergy');
+  assert.equal(harmony.check({ penguins: { adelie: { count: 1 }, gentoo: { count: 1 }, chinstrap: { count: 1 }, emperor: { count: 1 }, cyber: { count: 0 } } }), false);
+  assert.equal(harmony.check({ penguins: { adelie: { count: 1 }, gentoo: { count: 1 }, chinstrap: { count: 1 }, emperor: { count: 1 }, cyber: { count: 1 } } }), true);
+  const agg = { walkSlideMult: 1, diveSpeedMult: 1, catchYieldMult: 1, allFishMult: 1 };
+  harmony.apply(agg);
+  assert.ok(Math.abs(agg.allFishMult - 1.10) < 1e-9);
+  assert.ok(Math.abs(agg.diveSpeedMult - 1.05) < 1e-9);
 
   assert.equal(GameData.AURORA_PERKS_POOL.length, 40);
   const perkIds = new Set(GameData.AURORA_PERKS_POOL.map(p => p.id));
@@ -662,8 +761,23 @@ test('GameData & SceneRenderer & DailyManager: 40-perk pool, nerfed Coils, v2.7.
   assert.equal(GameData.isCappedPerkRarity('mythic'), true);
   assert.equal(GameData.isCappedPerkRarity('rare'), false);
 
+  // All 5 Trivial Aurora perks scale dynamically with persistent colony DPS
+  const trivialPerks = GameData.AURORA_PERKS_POOL.filter(p => p.rarity === 'trivial');
+  assert.equal(trivialPerks.length, 5);
+  for (const tp of trivialPerks) {
+    assert.ok(tp.trivialSeconds >= 5 && tp.trivialSeconds <= 15, `Expected ${tp.id} trivialSeconds in [5,15]`);
+    let awarded = 0;
+    tp.grant({
+      calculatePersistentOfflineDPS: () => 1000,
+      addFish: (amt) => { awarded += amt; },
+      slushDebuffTimer: 0,
+      perkSlideSpeedMult: 1
+    });
+    assert.equal(awarded, 1000 * tp.trivialSeconds, `Expected ${tp.id} to scale with DPS`);
+  }
+
   assert.equal(GameData.ACHIEVEMENTS_LIST.length, 22);
-  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.7.2');
+  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.0');
   assert.equal(typeof DailyManager.DailyObjectivesManager, 'function');
   const sky = SceneRenderer.getCurrentSkyAtmosphere(-15);
   assert.match(sky.top, /^rgb\(/);
@@ -949,7 +1063,7 @@ test('PolarSynergy: single-source yield math, additive capped Event Surge (1.85x
   assert.equal(expired.cooldownTimer, 360);
 });
 
-test('Pacing & Time-State Simulator: early-to-Rebirth profiles, Colony Cap integrity, and 3–5 day mostly-idle Frosted Citadel pacing', () => {
+test('Pacing & Time-State Simulator: early-to-Rebirth profiles, Colony Cap integrity, realistic multi-Rebirth pacing, and 10/25/50/100 Rebirth stress test', () => {
   for (const profile of ['efficient', 'casual', 'active', 'idle']) {
     const { timeline } = runProfileSimulation(profile);
     assert.equal(timeline.deadEndDetected, false, `${profile} profile hit a dead end`);
@@ -961,24 +1075,42 @@ test('Pacing & Time-State Simulator: early-to-Rebirth profiles, Colony Cap integ
     assert.ok(timeline.castle1Min <= timeline.rebirth1Min, `${profile}: Castle Tier 1 should precede Rebirth`);
   }
 
-  // Multi-day mostly-idle simulation validates Frosted Citadel lands inside 3–5 days (72–125h)
-  const idleZeroReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 0 });
-  const idleTwoReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 2 });
-  const idleThreeReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 3 });
+  // Multi-day mostly-idle simulation with real 40-perk weighted RNG, Daily Streak & Sleep-aware offline DPS
+  const idleZeroReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 0, seed: 2807 });
+  const idleTwoReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 2, seed: 2807 });
+  const idleThreeReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 3, seed: 2807 });
   assert.equal(idleZeroReb.transientLeakDetected, false);
   assert.equal(idleTwoReb.transientLeakDetected, false);
+  assert.equal(idleThreeReb.transientLeakDetected, false);
   assert.ok(
-    idleZeroReb.frostedCitadelHours >= 72 && idleZeroReb.frostedCitadelHours <= 125,
-    `Expected 0-rebirth mostly-idle Frosted Citadel in 72–125h, got ${idleZeroReb.frostedCitadelHours}h`
+    idleZeroReb.frostedCitadelHours >= 48 && idleZeroReb.frostedCitadelHours <= 125,
+    `Expected 0-rebirth mostly-idle Frosted Citadel in 48–125h, got ${idleZeroReb.frostedCitadelHours}h`
   );
   assert.ok(
-    idleTwoReb.frostedCitadelHours >= 72 && idleTwoReb.frostedCitadelHours <= 125,
-    `Expected 2-rebirth mostly-idle Frosted Citadel in 72–125h, got ${idleTwoReb.frostedCitadelHours}h`
+    idleTwoReb.frostedCitadelHours >= 60 && idleTwoReb.frostedCitadelHours <= 130,
+    `Expected 2-rebirth mostly-idle Frosted Citadel in 60–130h, got ${idleTwoReb.frostedCitadelHours}h`
   );
   assert.ok(
-    idleThreeReb.frostedCitadelHours >= 72 && idleThreeReb.frostedCitadelHours <= 125,
-    `Expected 3-rebirth mostly-idle Frosted Citadel in 72–125h, got ${idleThreeReb.frostedCitadelHours}h`
+    idleThreeReb.frostedCitadelHours >= 72 && idleThreeReb.frostedCitadelHours <= 140,
+    `Expected 3-rebirth mostly-idle Frosted Citadel in 72–140h, got ${idleThreeReb.frostedCitadelHours}h`
   );
+  assert.ok(idleThreeReb.finalDps > idleZeroReb.finalDps, '3-Rebirth colony should finish with higher persistent DPS than 0-Rebirth');
+  assert.equal(idleThreeReb.rebirthSpeedBonusPct, 2, '3 Rebirths should unlock +2% permanent Rebirth Evolution speed');
+  assert.ok(idleThreeReb.auroraCoilsLevel > 0 && idleThreeReb.auroraCoilsLevel <= 10, 'Reworked Coils should be purchased up to Lv 10');
+  assert.equal(idleThreeReb.polarHarmonyActive, true, 'All 5 species Polar Harmony synergy should activate');
+
+  // Late-game stress test across 10, 25, 50, and 100 Rebirths
+  const stress = runLateGameRebirthStressTest([10, 25, 50, 100]);
+  assert.equal(stress.length, 4);
+  for (let i = 0; i < stress.length; i++) {
+    assert.equal(stress[i].allFinite, true, `Overflow/NaN detected at ${stress[i].rebirths} Rebirths`);
+    assert.ok(stress[i].auroraCoilsLevel <= 10, `Coils exceeded Lv 10 cap at ${stress[i].rebirths} Rebirths`);
+    assert.ok(stress[i].firstEssenceMin !== null && stress[i].firstEssenceMin <= 5, `Recovery too slow at ${stress[i].rebirths} Rebirths`);
+    if (i > 0) {
+      assert.ok(stress[i].persistentDps > stress[i - 1].persistentDps, 'Late-game DPS should grow monotonically across Rebirth tiers');
+      assert.ok(stress[i].rebirthSpeedBonusPct > stress[i - 1].rebirthSpeedBonusPct, 'Rebirth Evolution speed should climb cleanly');
+    }
+  }
 });
 
 test('ParadeEvent: 15-minute cadence, full-colony single-file march, chimes, 2x boost, enrollment, and Rebirth cancellation', () => {
@@ -1250,7 +1382,7 @@ test('Integration invariants: viewport zoom policy, modular CSS, offline PWA cac
     assert.match(sw, new RegExp(`'\\.\\/js\\/${scriptName.replace('.', '\\.')}'`), `Missing SW precache entry: ${scriptName}`);
   }
   assert.doesNotMatch(html, /<style>/i, 'Inline <style> block should be fully extracted into styles/*.css');
-  assert.ok(html.split('\n').length < 8000, 'index.html should remain compact after modular JS extraction');
+  assert.ok(html.split('\n').length < 8500, 'index.html should remain compact after modular JS extraction');
 
   // 80% vertical menu cap, top-HUD interactivity, and Next Milestone mobile layout protection CSS invariants
   const coreCss = fs.readFileSync(path.join(ROOT, 'styles/core.css'), 'utf8');
@@ -1265,15 +1397,19 @@ test('Integration invariants: viewport zoom policy, modular CSS, offline PWA cac
   assert.match(html, /calculatePersistentOfflineDPS/);
   assert.match(html, /decayTransientTimers/);
 
-  // Version 2.7.2 consistency across HTML, GameData, Service Worker, Android Gradle, and README
+  // Version 2.8.0 consistency across HTML, GameData, Service Worker, Android Gradle, and README
   const gradleKts = fs.readFileSync(path.join(ROOT, 'app/build.gradle.kts'), 'utf8');
   const readmeMd = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.match(html, /id="splash-version-label"[^>]*>v2\.7\.2</);
-  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.7.2');
-  assert.match(sw, /penguin-glacial-empire-v272/);
-  assert.match(gradleKts, /versionName\s*=\s*"2\.7\.2"/);
-  assert.match(gradleKts, /versionCode\s*=\s*18/);
-  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.7\.2\)/);
+  assert.match(html, /id="splash-version-label"[^>]*>v2\.8\.0</);
+  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.0');
+  assert.match(sw, /penguin-glacial-empire-v280/);
+  assert.match(gradleKts, /versionName\s*=\s*"2\.8\.0"/);
+  assert.match(gradleKts, /versionCode\s*=\s*20/);
+  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.8\.0\)/);
+  assert.doesNotMatch(html, /FORCED PENALTY/);
+  assert.doesNotMatch(html, /executeWorstChoicePenalty/);
+  assert.match(html, /function executeRandomAutoPick\(\)/);
+  assert.match(html, /id="offline-breakdown-box"/);
 
   // Themed Glacial Rebirth modal replaces native browser confirm()
   assert.match(html, /id="rebirth-confirm-modal"/);
@@ -1538,9 +1674,9 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(inlineScript, ctx, { filename: 'index.html' });
 
-  // Splash started and updates version to v2.7.2
+  // Splash started and updates version to v2.8.0
   assert.equal(rafs.length >= 2, true, 'Expected splash and gameLoop rAF callbacks');
-  assert.equal(getEl('splash-version-label').textContent, 'v2.7.2');
+  assert.equal(getEl('splash-version-label').textContent, 'v2.8.0');
 
   // Complete splash screen
   const splashRaf = rafs[0];
@@ -1792,4 +1928,59 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.match(getEl('rebirth-confirm-essence-val').textContent, /^\+\d+ 💎$/);
   assert.equal(sandbox.handleAndroidBackButton(), true);
   assert.equal(getEl('rebirth-confirm-modal').style.display, 'none');
+
+  // Update 2.8.0 runtime checks: Krill DPS tap scaling, Expansion Hole +5% catch yield, Aurora background pause & random auto-pick, Tech live impact & Castle Blueprint milestones
+  const v28Checks = vm.runInContext(`
+    state.penguins.emperor.count = 5;
+    state.tech.bioluminescent_krill = 0;
+    const tap0 = state.getFishPerClick();
+    state.tech.bioluminescent_krill = 4;
+    const tap4 = state.getFishPerClick();
+
+    state.fishingHolesUnlocked = 3;
+    const dps3Holes = state.calculatePersistentOfflineDPS();
+    state.fishingHolesUnlocked = 6;
+    const dps6Holes = state.calculatePersistentOfflineDPS();
+
+    state.isAuroraModalOpen = true;
+    document.hidden = true;
+    const pausedWhenHidden = isAuroraCountdownPaused();
+    document.hidden = false;
+    state.currentAuroraCards = AURORA_PERKS_POOL.slice(0, 3);
+    executeRandomAutoPick();
+    const modalClosedAfterAutoPick = !state.isAuroraModalOpen;
+
+    state.currentTab = 'tech';
+    state.tech.aurora_coils = 10;
+    updateSheetContent();
+    const techHtml = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    state.currentTab = 'glacier';
+    state.iglooTier = 0;
+    state.fish = 35000;
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const gWrap = document.getElementById('sheet-content-container').children[0];
+    const glacier28Html = (gWrap && gWrap.children ? gWrap.children : []).map(c => c.innerHTML).join('\\n');
+
+    ({
+      tap0,
+      tap4,
+      dps3Holes,
+      dps6Holes,
+      pausedWhenHidden,
+      modalClosedAfterAutoPick,
+      techHtml,
+      glacier28Html
+    });
+  `, ctx);
+  assert.ok(v28Checks.tap4 > v28Checks.tap0 + 5, 'Bioluminescent Krill should add DPS tap scaling');
+  assert.ok(Math.abs((v28Checks.dps6Holes / v28Checks.dps3Holes) - 1.15) < 0.02, '6 fishing holes should grant +15% catch yield over 3 holes');
+  assert.equal(v28Checks.pausedWhenHidden, true, 'Aurora countdown must pause when app is backgrounded');
+  assert.equal(v28Checks.modalClosedAfterAutoPick, true, 'Random auto-pick must claim and close modal');
+  assert.match(v28Checks.techHtml, /MAXED/);
+  assert.match(v28Checks.techHtml, /tech-impact-pill/);
+  assert.match(v28Checks.glacier28Html, /Construction Blueprint/);
+  assert.match(v28Checks.glacier28Html, /25% Ice Quarry/);
+  assert.match(v28Checks.glacier28Html, /\+15% Catch/);
 });

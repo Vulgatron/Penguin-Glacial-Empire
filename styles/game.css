@@ -3,17 +3,18 @@
    Canonical modular stylesheet (auto-synced to Android assets & PWA cache)
    ============================================================================ */
 
-/* Strengthen muted secondary text contrast on translucent dark glacial cards */
+/* Strengthen muted secondary text contrast on translucent dark glacial cards (WCAG AA >= 8.5:1) */
 :root {
-  --text-sub: #b6c7dc;
+  --text-sub: #c4d4e6;
 }
 
-/* Consistent interactive feedback & touch-target ergonomics */
+/* Consistent interactive feedback & 48dp Android Accessibility touch-target ergonomics */
 .top-btn,
 .weather-pill,
 .tab-btn,
 .buy-mult-btn,
 .buy-btn,
+.claim-action-btn,
 .claim-goal-btn,
 .claim-all-btn,
 .toggle-pill-btn,
@@ -28,30 +29,32 @@
 }
 
 .top-btn {
-  min-width: 44px;
-  min-height: 44px;
+  min-width: 48px;
+  min-height: 48px;
 }
 
 .weather-pill {
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .tab-btn {
-  min-height: 40px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .buy-mult-btn {
-  min-width: 46px;
-  min-height: 40px;
+  min-width: 48px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .buy-btn,
+.claim-action-btn,
+.prestige-btn,
 .toggle-pill-btn,
 .settings-test-btn,
 .settings-danger-btn,
@@ -59,13 +62,20 @@
 .factory-reset-confirm-btn,
 .rebirth-confirm-cancel-btn,
 .rebirth-confirm-execute-btn {
+  min-height: 48px;
+}
+
+.wardrobe-scope-btn,
+.milestone-skip-btn,
+.milestone-go-btn {
   min-height: 44px;
+  min-width: 48px;
 }
 
 .buy-btn.is-disabled,
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.52;
+  opacity: 0.68;
 }
 
 .buy-btn:not(.is-disabled):active,
@@ -84,9 +94,9 @@ button:focus-visible,
 [role="button"]:focus-visible,
 [role="tab"]:focus-visible,
 input:focus-visible {
-  outline: 2px solid #7dd3fc;
+  outline: 2.5px solid #7dd3fc;
   outline-offset: 2px;
-  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.28);
 }
 
 /* Small-screen portrait readability & spacing (<= 380px wide phones & foldables) */
@@ -160,7 +170,7 @@ input:focus-visible {
   }
 }
 
-/* Reduced-motion accessibility preference */
+/* Reduced-motion accessibility preference (OS media query + explicit in-app toggle) */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -169,6 +179,11 @@ input:focus-visible {
   }
 
   .fish-icon-anim,
+  .tab-badge-dot,
+  .claim-action-btn,
+  .prestige-shard-icon,
+  .pill-affordable-count,
+  .sky-combo-pill.is-frenzy,
   .splash-aurora-ribbon,
   .splash-float-left,
   .splash-float-right {
@@ -964,9 +979,336 @@ input:focus-visible {
 .offline-bd-row.is-meta {
   padding-top: 4px;
   margin-top: 2px;
-  border-top: 1px solid rgba(148, 163, 184, 0.18);
-  font-size: 10px;
-  color: #94a3b8;
+  border-top: 1px solid rgba(148, 163, 184, 0.24);
+  font-size: 11px;
+  color: #cbd5e1;
 }
+
+/* ============================================================================
+   UPDATE 2.8.5 — WCAG AA CONTRAST, COMFORT MODES & REBIRTH MILESTONE LADDER
+   ============================================================================ */
+
+/* Screen-reader-only live announcement container */
+.sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* WCAG AA >= 4.5:1 upgrades for previously low-contrast muted labels */
+.daily-reset-time,
+.objective-progress-labels,
+.btn-claimed,
+.btn-in-progress,
+.stats-playtime-label,
+.stat-card-header,
+.stat-section-title,
+.stat-section-subtitle,
+.perk-preservation-tag.reset-tag,
+.achievement-status-badge.locked,
+.achievement-desc,
+.achievement-prog-text,
+.timer-pause-status,
+.castle-themes-sub,
+.castle-swatch-status,
+.hole-status-chip.locked,
+.hole-status-badge.locked,
+.wardrobe-tile-desc,
+.wardrobe-tile.is-locked .wardrobe-tile-action,
+.castle-cp-chip {
+  color: #cbd5e1;
+}
+
+/* Explicit in-app Reduced Motion override */
+html.a11y-reduced-motion *,
+html.a11y-reduced-motion *::before,
+html.a11y-reduced-motion *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+}
+
+html.a11y-reduced-motion .fish-icon-anim,
+html.a11y-reduced-motion .tab-badge-dot,
+html.a11y-reduced-motion .claim-action-btn,
+html.a11y-reduced-motion .prestige-shard-icon,
+html.a11y-reduced-motion .pill-affordable-count,
+html.a11y-reduced-motion .sky-combo-pill.is-frenzy,
+html.a11y-reduced-motion .splash-aurora-ribbon,
+html.a11y-reduced-motion .splash-float-left,
+html.a11y-reduced-motion .splash-float-right {
+  animation: none !important;
+}
+
+/* High Contrast Mode (AAA-grade surfaces, crisp borders & high-visibility focus rings) */
+html.a11y-high-contrast {
+  --bg-dark: #020814;
+  --bg-card: rgba(4, 12, 26, 0.97);
+  --bg-glass: rgba(4, 12, 26, 0.98);
+  --border-glass: #bae6fd;
+  --border-highlight: #fde047;
+  --text-main: #ffffff;
+  --text-sub: #e2e8f0;
+}
+
+html.a11y-high-contrast .roster-card,
+html.a11y-high-contrast .stat-card,
+html.a11y-high-contrast .settings-card,
+html.a11y-high-contrast .glacier-section-card,
+html.a11y-high-contrast .prestige-box,
+html.a11y-high-contrast .rebirth-milestones-card,
+html.a11y-high-contrast .achievement-card,
+html.a11y-high-contrast .perk-stat-item,
+html.a11y-high-contrast .wardrobe-tile,
+html.a11y-high-contrast .castle-theme-swatch,
+html.a11y-high-contrast .hole-item-row,
+html.a11y-high-contrast .aurora-modal-card,
+html.a11y-high-contrast .offline-card,
+html.a11y-high-contrast .whats-new-card,
+html.a11y-high-contrast .factory-reset-card,
+html.a11y-high-contrast .rebirth-confirm-card {
+  background: #040c1a !important;
+  border: 2px solid #bae6fd !important;
+  color: #ffffff !important;
+}
+
+html.a11y-high-contrast .roster-card.can-afford,
+html.a11y-high-contrast .castle-upgrade-row.can-afford,
+html.a11y-high-contrast .hole-item-row.can-afford {
+  border-color: #fde047 !important;
+}
+
+html.a11y-high-contrast .tab-btn {
+  background: #09172e;
+  border: 1.5px solid #94a3b8;
+  color: #ffffff;
+}
+
+html.a11y-high-contrast .tab-btn.active {
+  background: #0369a1;
+  border: 2px solid #fde047;
+  color: #ffffff;
+}
+
+html.a11y-high-contrast .buy-btn {
+  background: #0369a1;
+  border: 2px solid #e0f2fe;
+  color: #ffffff;
+}
+
+html.a11y-high-contrast .buy-btn:disabled,
+html.a11y-high-contrast .buy-btn.is-disabled,
+html.a11y-high-contrast .prestige-btn.is-disabled {
+  opacity: 0.85;
+  filter: none;
+  background: #1e293b;
+  border: 1.5px dashed #cbd5e1;
+  color: #e2e8f0;
+}
+
+html.a11y-high-contrast button:focus-visible,
+html.a11y-high-contrast [role="button"]:focus-visible,
+html.a11y-high-contrast [role="tab"]:focus-visible,
+html.a11y-high-contrast input:focus-visible {
+  outline: 3px solid #fde047 !important;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(253, 224, 71, 0.35) !important;
+}
+
+/* Larger Text Mode (+18% readable scale with wrap-safe cards for narrow phones) */
+html.a11y-large-text .roster-name,
+html.a11y-large-text .glacier-section-title,
+html.a11y-large-text .settings-card-header,
+html.a11y-large-text .settings-label {
+  font-size: 16px;
+}
+
+html.a11y-large-text .roster-stat,
+html.a11y-large-text .roster-desc,
+html.a11y-large-text .settings-desc,
+html.a11y-large-text .glacier-section-sub,
+html.a11y-large-text .rebirth-evo-sub,
+html.a11y-large-text .rebirth-ms-desc,
+html.a11y-large-text .perk-stat-desc,
+html.a11y-large-text .achievement-desc,
+html.a11y-large-text .hole-item-desc,
+html.a11y-large-text .offline-bd-row {
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+html.a11y-large-text .tab-btn,
+html.a11y-large-text .buy-btn-label,
+html.a11y-large-text .buy-btn-cost,
+html.a11y-large-text .toggle-pill-btn,
+html.a11y-large-text .settings-test-btn,
+html.a11y-large-text .settings-danger-btn {
+  font-size: 14px;
+}
+
+html.a11y-large-text .roster-card,
+html.a11y-large-text .settings-row,
+html.a11y-large-text .castle-upgrade-row,
+html.a11y-large-text .hole-item-row,
+html.a11y-large-text .daily-streak-top,
+html.a11y-large-text .rebirth-evo-header {
+  flex-wrap: wrap;
+}
+
+/* Rebirth Milestone Ladder Card (Update 2.8.5) */
+.rebirth-milestones-card {
+  background: rgba(10, 26, 52, 0.82);
+  border: 1px solid rgba(192, 132, 252, 0.36);
+  border-radius: 14px;
+  padding: 12px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rebirth-ms-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rebirth-ms-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #f5f3ff;
+}
+
+.rebirth-ms-progress-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #e9d5ff;
+  background: rgba(168, 85, 247, 0.24);
+  border: 1px solid rgba(192, 132, 252, 0.52);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+.rebirth-ms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rebirth-ms-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.52);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.rebirth-ms-row.is-unlocked {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.48);
+}
+
+.rebirth-ms-row.is-next {
+  background: rgba(168, 85, 247, 0.18);
+  border-color: rgba(216, 180, 254, 0.65);
+}
+
+.rebirth-ms-icon {
+  font-size: 18px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.rebirth-ms-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rebirth-ms-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rebirth-ms-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
+.rebirth-ms-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  color: #cbd5e1;
+  background: rgba(100, 116, 139, 0.25);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.rebirth-ms-row.is-unlocked .rebirth-ms-badge {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+
+.rebirth-ms-row.is-next .rebirth-ms-badge {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(251, 191, 36, 0.55);
+}
+
+.rebirth-ms-desc {
+  font-size: 11px;
+  color: #cbd5e1;
+  line-height: 1.35;
+}
+
+/* Device & Accessibility Health Diagnostics Grid (Settings Tab) */
+.a11y-diag-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.a11y-diag-chip {
+  background: rgba(7, 21, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.a11y-diag-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #cbd5e1;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.a11y-diag-val {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+}
+
 
 

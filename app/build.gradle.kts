@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.penguinglacialempire.wknpza"
     minSdk = 24
     targetSdk = 36
-    versionCode = 20
-    versionName = "2.8.0"
+    versionCode = 21
+    versionName = "2.8.5"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -63,7 +63,22 @@ android {
     compose = true
     buildConfig = true
   }
-  testOptions { unitTests { isIncludeAndroidResources = true } }
+  testOptions {
+    unitTests {
+      isIncludeAndroidResources = true
+      all { testTask ->
+        val roboCandidates = listOf(
+          file("${System.getProperty("user.home")}/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7"),
+          file("/home/appuser/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7")
+        )
+        val localRoboDir = roboCandidates.firstOrNull { it.exists() }
+        if (localRoboDir != null) {
+          testTask.systemProperty("robolectric.offline", "true")
+          testTask.systemProperty("robolectric.dependency.dir", localRoboDir.absolutePath)
+        }
+      }
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true

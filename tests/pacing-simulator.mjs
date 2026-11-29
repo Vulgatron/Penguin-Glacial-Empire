@@ -122,13 +122,18 @@ function getDailyStreakMult(s) {
   return 1 + Math.max(0, s.dailyStreak?.permanentFishBonusPct || 0) / 100;
 }
 
+function getRebirthFx(s) {
+  return Economy.getRebirthMilestoneEffects(s.totalRebirths || 0);
+}
+
 function calcFishPerClick(s) {
   const krillLv = Math.max(0, Math.floor(s.tech.bioluminescent_krill || 0));
   const prestige = Economy.calculatePrestigeMultiplier(s.prestigeShards);
   const levelMult = Economy.calculateGlacierLevelMultiplier(s.glacierLevel, GameData.GLACIER_LEVEL_BONUS_RATE);
   const streakMult = getDailyStreakMult(s);
   const syn = getColonySynergies(s);
-  const rawClick = (1 + krillLv * 0.5) * prestige * levelMult * streakMult * syn.allFishMult * s.clickMult;
+  const rbFx = getRebirthFx(s);
+  const rawClick = (1 + krillLv * 0.5) * prestige * levelMult * streakMult * syn.allFishMult * rbFx.allFishMult * s.clickMult;
   const krillDpsBonus = Economy.calculateKrillTapDpsBonus(krillLv, calcPersistentBaselineDps(s));
   return Math.max(1, Math.floor(rawClick + krillDpsBonus));
 }
@@ -138,6 +143,7 @@ function calcPersistentBaselineDps(s) {
   const levelMult = Economy.calculateGlacierLevelMultiplier(s.glacierLevel, GameData.GLACIER_LEVEL_BONUS_RATE);
   const streakMult = getDailyStreakMult(s);
   const syn = getColonySynergies(s);
+  const rbFx = getRebirthFx(s);
   const cryoBonus = 1 + (s.tech.cryo_storage || 0) * 0.2;
   const lineBonus = 1 + (s.tech.reinforced_line || 0) * 0.25;
   const walkBonus = 1 + (s.tech.thermal_parkas || 0) * 0.15;
@@ -155,8 +161,8 @@ function calcPersistentBaselineDps(s) {
     if (!pData || pData.count <= 0) continue;
     const lvl = Math.max(1, Math.floor(1 + pData.count / 10));
     const emperorMult = (sp.id === 'emperor' && s.emperorBoost > 0) ? (1 + s.emperorBoost) : 1;
-    const baseCatch = sp.baseYield * (1 + (lvl - 1) * GameData.COLONY_SIZE_BONUS_RATE) * lineBonus * s.perkCatchMult * emperorMult * syn.catchYieldMult * expansionHoleMult;
-    const perTrip = baseCatch * prestige * levelMult * streakMult * cryoBonus * syn.allFishMult;
+    const baseCatch = sp.baseYield * (1 + (lvl - 1) * GameData.COLONY_SIZE_BONUS_RATE) * lineBonus * s.perkCatchMult * emperorMult * syn.catchYieldMult * rbFx.catchYieldMult * expansionHoleMult;
+    const perTrip = baseCatch * prestige * levelMult * streakMult * cryoBonus * syn.allFishMult * rbFx.allFishMult;
     const walkSpeed = Math.max(10, sp.baseSpeed * 40 * Economy.COLLECTION_SPEED_SCALE * rebirthSpeedMult * walkBonus * s.perkWalkSpeedMult * syn.walkSlideMult);
     const slideChance = sp.id === 'gentoo' ? 1.0 : 0.35;
     const slideFactor = 1.8 * s.perkSlideSpeedMult * slideBonus;
@@ -177,6 +183,7 @@ function calcLiveDps(s) {
   const levelMult = Economy.calculateGlacierLevelMultiplier(s.glacierLevel, GameData.GLACIER_LEVEL_BONUS_RATE);
   const streakMult = getDailyStreakMult(s);
   const syn = getColonySynergies(s);
+  const rbFx = getRebirthFx(s);
   const cryoBonus = 1 + (s.tech.cryo_storage || 0) * 0.2;
   const lineBonus = 1 + (s.tech.reinforced_line || 0) * 0.25;
   const walkBonus = 1 + (s.tech.thermal_parkas || 0) * 0.15;
@@ -195,7 +202,7 @@ function calcLiveDps(s) {
     if (!pData || pData.count <= 0) continue;
     const lvl = Math.max(1, Math.floor(1 + pData.count / 10));
     const emperorMult = (sp.id === 'emperor' && s.emperorBoost > 0) ? (1 + s.emperorBoost) : 1;
-    const baseCatch = sp.baseYield * (1 + (lvl - 1) * GameData.COLONY_SIZE_BONUS_RATE) * lineBonus * s.perkCatchMult * emperorMult * syn.catchYieldMult * expansionHoleMult;
+    const baseCatch = sp.baseYield * (1 + (lvl - 1) * GameData.COLONY_SIZE_BONUS_RATE) * lineBonus * s.perkCatchMult * emperorMult * syn.catchYieldMult * rbFx.catchYieldMult * expansionHoleMult;
 
     const nonHotspotYield = PolarSynergy.calculateEffectiveYield({
       baseCatch, weatherId, speciesId: sp.id, paradeActive, isAtHotspot: false, hotspotSurgeTimer: 0
@@ -210,7 +217,7 @@ function calcLiveDps(s) {
     const blendedCatch = nonHotspotYield * (1 - hotspotShare) + hotspotYield * hotspotShare;
     const spSyn = PolarSynergy.getSpeciesSynergy(sp.id, weatherId, paradeActive);
 
-    const perTrip = blendedCatch * prestige * levelMult * streakMult * cryoBonus * syn.allFishMult * transientMult;
+    const perTrip = blendedCatch * prestige * levelMult * streakMult * cryoBonus * syn.allFishMult * rbFx.allFishMult * transientMult;
     let walkSpeed = sp.baseSpeed * 40 * Economy.COLLECTION_SPEED_SCALE * rebirthSpeedMult * walkBonus * s.perkWalkSpeedMult * syn.walkSlideMult * spSyn.speedMult;
     if (s.slushDebuffTimer > 0) walkSpeed *= 0.92;
     if (s.supernovaTimer > 0) walkSpeed *= 2.0;
@@ -230,10 +237,11 @@ function calcLiveDps(s) {
 
 function addFish(s, amount) {
   if (!(amount > 0) || !Number.isFinite(amount)) return;
+  const rbFx = getRebirthFx(s);
   s.fish = Economy.safeAddResource(s.fish, amount);
   s.runFish = Economy.safeAddResource(s.runFish, amount);
   s.lifetimeFish = Economy.safeAddResource(s.lifetimeFish, amount);
-  s.levelFish = Economy.safeAddResource(s.levelFish, amount);
+  s.levelFish = Economy.safeAddResource(s.levelFish, amount * (rbFx.levelXpMult || 1));
   while (true) {
     const req = Economy.calculateLevelRequirement(s.glacierLevel);
     if (s.levelFish >= req && s.glacierLevel < Economy.MAX_GLACIER_LEVEL) {
@@ -297,12 +305,16 @@ function isCappedPerkOwned(s, perk) {
 }
 
 function rollAndClaimAuroraPerk(s, rng) {
+  const rbFx = getRebirthFx(s);
+  const oddsBonus = Math.max(0, Math.min(10, Math.floor(rbFx.rarePerkOddsBonus || 0)));
+  const legBonus = Math.ceil(oddsBonus * 0.6);
+  const mythicBonus = Math.max(0, oddsBonus - legBonus);
   const weights = [
-    { rarity: 'trivial', weight: 16 },
+    { rarity: 'trivial', weight: Math.max(6, 16 - oddsBonus) },
     { rarity: 'common', weight: 38 },
     { rarity: 'rare', weight: 26 },
-    { rarity: 'legendary', weight: 14 },
-    { rarity: 'mythic', weight: 6 }
+    { rarity: 'legendary', weight: 14 + legBonus },
+    { rarity: 'mythic', weight: 6 + mythicBonus }
   ];
   const used = new Set();
   const cards = [];
@@ -369,12 +381,13 @@ function replayPreservedPerks(s) {
 }
 
 function doRebirth(s) {
-  const gained = Economy.calculatePendingPrestigeShards(s.runFish);
+  const gained = Economy.calculatePendingPrestigeShards(s.runFish, s.totalRebirths);
   if (gained <= 0) return false;
   s.prestigeShards += gained;
   s.totalRebirths += 1;
-  s.fish = 0;
-  s.runFish = 0;
+  const rbFx = getRebirthFx(s);
+  s.fish = Math.max(0, Math.floor(rbFx.startFish || 0));
+  s.runFish = s.fish;
   s.levelFish = 0;
   s.glacierLevel = 1;
   s.iglooTier = 0;
@@ -388,9 +401,13 @@ function doRebirth(s) {
   s.polarSurgeTimer = 0;
   s.slushDebuffTimer = 0;
   s.goldenFishTimer = 0;
+  s.auroraTimer = Economy.calculateAuroraIntervalSec(0, s.totalRebirths);
   s.completedRunMilestones = [];
   for (const sp of SPECIES) {
-    s.penguins[sp.id] = { count: sp.id === 'adelie' ? 1 : 0, level: 1 };
+    const startCount = sp.id === 'adelie'
+      ? Math.max(1, rbFx.startAdelies || 1)
+      : (sp.id === 'gentoo' ? Math.max(0, rbFx.startGentoos || 0) : 0);
+    s.penguins[sp.id] = { count: startCount, level: 1 };
   }
   for (const t of TECH) {
     s.tech[t.id] = 0;
@@ -693,10 +710,10 @@ export function runMultiDayFrostedCitadelSimulation(options = {}) {
         addFish(s, 6);
       }
 
-      // Real 40-perk weighted Aurora Blessing roll (pauses offline, shortened by percentage Coils)
+      // Real 40-perk weighted Aurora Blessing roll (pauses offline, shortened by percentage Coils & R10 Attunement)
       s.auroraTimer -= dt;
       if (s.auroraTimer <= 0) {
-        s.auroraTimer = Economy.calculateAuroraIntervalSec(s.tech.aurora_coils || 0);
+        s.auroraTimer = Economy.calculateAuroraIntervalSec(s.tech.aurora_coils || 0, s.totalRebirths);
         auroraClaims++;
         rollAndClaimAuroraPerk(s, rng);
       }
@@ -734,7 +751,7 @@ export function runMultiDayFrostedCitadelSimulation(options = {}) {
         allowClickTech: false
       });
 
-      const pending = Economy.calculatePendingPrestigeShards(s.runFish);
+      const pending = Economy.calculatePendingPrestigeShards(s.runFish, s.totalRebirths);
       const rebirthThreshold = s.totalRebirths === 0 ? 1 : (s.totalRebirths < 3 ? 2 : (s.totalRebirths < 5 ? 4 : 6));
       if (s.totalRebirths < targetRebirthsBeforePush && s.iglooTier >= 1 && pending >= rebirthThreshold && s.fish < citadelCost * 0.35) {
         doRebirth(s);
@@ -783,16 +800,26 @@ export function runMultiDayFrostedCitadelSimulation(options = {}) {
 }
 
 /**
- * Late-game stress test across 10, 25, 50, and 100 Rebirths verifying finite economy scaling,
- * Rebirth Evolution speed progression, Coils Lv 10 ceiling, and healthy time-to-next-Rebirth recovery.
+ * Late-game stress test across 10, 25, 50, 100, and 150 Rebirths verifying finite economy scaling,
+ * Rebirth Milestone Ladder progression, piecewise Glacier Level band velocity (L40->L150+),
+ * Castle Tiers 4 & 5 reachability, Coils + Attunement ceiling, and healthy time-to-next-Rebirth recovery.
  */
-export function runLateGameRebirthStressTest(targets = [10, 25, 50, 100]) {
+export function runLateGameRebirthStressTest(targets = [10, 25, 50, 100, 150]) {
   const snapshots = [];
+  const tier4Cost = Economy.IGLOO_TIERS[4].cost; // Aurora Bastion (75B)
+  const tier5Cost = Economy.IGLOO_TIERS[5].cost; // Grand Glacial Palace (1.5T)
+
   for (const rebirthCount of targets) {
     const s = createSimState();
     s.totalRebirths = rebirthCount;
-    // Realistic Frost Essence accumulation scaling with Rebirth count
-    s.prestigeShards = Math.floor(rebirthCount * 12 + Math.pow(rebirthCount, 1.35) * 4);
+    const rbFx = getRebirthFx(s);
+    // Apply milestone head-start just like a fresh post-Rebirth run
+    s.fish = rbFx.startFish || 0;
+    s.runFish = s.fish;
+    s.penguins.adelie.count = Math.max(1, rbFx.startAdelies || 1);
+    s.penguins.gentoo.count = Math.max(0, rbFx.startGentoos || 0);
+    // Realistic Frost Essence accumulation scaling with Rebirth count & milestone essence yield
+    s.prestigeShards = Math.floor((rebirthCount * 12 + Math.pow(rebirthCount, 1.35) * 4) * (rbFx.essenceYieldMult || 1));
     // Simulate typical late-game daily streak (3 days per rebirth up to 180d)
     const streakDays = Math.min(180, rebirthCount * 3);
     let ds = { streakCount: 0, bestStreak: 0, lastStreakDateKey: '', permanentFishBonusPct: 0 };
@@ -810,7 +837,7 @@ export function runLateGameRebirthStressTest(targets = [10, 25, 50, 100]) {
     // Unlock expansion holes (4-6 available after 5 Rebirths)
     s.fishingHolesUnlocked = Economy.canUnlockAdditionalFishingHoles(rebirthCount) ? Economy.MAX_FISHING_HOLES : 3;
 
-    // Simulate a 30-minute fresh post-Rebirth push to measure recovery pace & overflow safety
+    // Simulate a 30-minute fresh post-Rebirth push to measure recovery pace, Glacier band growth & overflow safety
     const rng = createSeededRng(9000 + rebirthCount);
     let elapsed = 0;
     let firstEssenceMin = null;
@@ -822,23 +849,33 @@ export function runLateGameRebirthStressTest(targets = [10, 25, 50, 100]) {
       advanceWeather(s, dt);
       stepHotspot(s, dt, rng);
       spendOptimally(s, { profileName: 'efficient', decisionStep: elapsed / 10, allowClickTech: false });
-      if (firstEssenceMin === null && Economy.calculatePendingPrestigeShards(s.runFish) >= 1) {
+      if (firstEssenceMin === null && Economy.calculatePendingPrestigeShards(s.runFish, s.totalRebirths) >= 1) {
         firstEssenceMin = +(elapsed / 60).toFixed(2);
       }
     }
 
     const persistentDps = calcPersistentBaselineDps(s);
+    const offlineRateDps = Math.max(0.01, persistentDps * Economy.OFFLINE_BASE_RATE);
+    const estTier4OfflineHours = +(tier4Cost / offlineRateDps / 3600).toFixed(2);
+    const estTier5OfflineHours = +(tier5Cost / offlineRateDps / 3600).toFixed(2);
+
     snapshots.push({
       rebirths: rebirthCount,
+      milestonesUnlocked: rbFx.unlockedCount,
+      milestoneAllFishMult: +rbFx.allFishMult.toFixed(2),
       prestigeShards: s.prestigeShards,
       prestigeMult: +Economy.calculatePrestigeMultiplier(s.prestigeShards).toFixed(2),
       rebirthSpeedBonusPct: Economy.calculateRebirthSpeedBonusPct(rebirthCount),
       dailyBonusPct: s.dailyStreak.permanentFishBonusPct,
       colonyCap: getColonyCap(s),
       glacierLevelAfter30m: s.glacierLevel,
+      glacierTierBonusMult: +Economy.calculateGlacierTierBonusMultiplier(s.glacierLevel).toFixed(2),
       firstEssenceMin,
       auroraCoilsLevel: s.tech.aurora_coils,
+      auroraIntervalSec: Economy.calculateAuroraIntervalSec(s.tech.aurora_coils, rebirthCount),
       persistentDps: +persistentDps.toFixed(1),
+      estTier4OfflineHours,
+      estTier5OfflineHours,
       allFinite: Number.isFinite(persistentDps) && Number.isFinite(s.fish) && Number.isFinite(s.runFish)
     });
   }
@@ -846,7 +883,7 @@ export function runLateGameRebirthStressTest(targets = [10, 25, 50, 100]) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.log('=== Penguin Glacial Empire v2.8.0 Pacing & Rebalancing Audit ===');
+  console.log('=== Penguin Glacial Empire v2.8.5 Pacing & Rebalancing Audit ===');
   for (const profile of ['efficient', 'casual', 'active', 'idle']) {
     const { timeline } = runProfileSimulation(profile);
     console.log(`[Profile:${profile}]`, JSON.stringify(timeline));
@@ -856,5 +893,5 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const avgHrs = +(seeds.reduce((a, r) => a + (r.frostedCitadelHours || 240), 0) / seeds.length).toFixed(2);
     console.log(`[FrostedCitadel targetRebirths=${targetReb} avg3Seeds=${avgHrs}h]`, JSON.stringify(seeds[0]));
   }
-  console.log('[LateGameStress 10/25/50/100 Rebirths]', JSON.stringify(runLateGameRebirthStressTest(), null, 2));
+  console.log('[LateGameStress 10/25/50/100/150 Rebirths]', JSON.stringify(runLateGameRebirthStressTest(), null, 2));
 }

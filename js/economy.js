@@ -31,12 +31,89 @@
   const COLONY_CAP_PER_GLACIER_LEVEL = 5;
   const COLONY_CAP_PER_REBIRTH = 10;
 
-  // Aurora Blessing cadence & reworked percentage Resonance Coils (Update 2.8.0)
+  // Piecewise Glacier Level requirement curve (Update 2.8.5: preserves L1-L40, smooths late-game L41+)
+  const GLACIER_CURVE_TIER1_MAX = 40;
+  const GLACIER_CURVE_TIER1_MULT = 1.32;
+  const GLACIER_CURVE_TIER2_MAX = 80;
+  const GLACIER_CURVE_TIER2_MULT = 1.22;
+  const GLACIER_CURVE_TIER3_MULT = 1.15;
+  const GLACIER_TIER_STEP = 25;                     // Every 25 Glacier Levels grants a compounding +15% Tier Bonus
+  const GLACIER_TIER_BONUS_MULT = 1.15;
+
+  // Aurora Blessing cadence & reworked percentage Resonance Coils (Update 2.8.0 / 2.8.5)
   const AURORA_BASE_INTERVAL_SEC = 540;             // 9 minutes base
   const AURORA_COILS_REDUCTION_PCT_PER_LEVEL = 0.02;// -2% cooldown per level
   const AURORA_COILS_MAX_LEVEL = 10;                // Tier 10 max (-20% -> 432s)
   const AURORA_COILS_MAX_REDUCTION_PCT = 0.20;
-  const AURORA_MIN_INTERVAL_SEC = 420;              // 7 minutes hard floor
+  const AURORA_MIN_INTERVAL_SEC = 420;              // 7 minutes base hard floor
+  const AURORA_ATTUNED_MIN_INTERVAL_SEC = 360;      // 6 minutes floor once Rebirth 10 Attunement unlocks
+
+  // Permanent Glacial Rebirth Milestone Ladder (Update 2.8.5)
+  const REBIRTH_MILESTONES = [
+    {
+      rebirths: 1,
+      id: 'rb_glacial_memory',
+      icon: '🧠',
+      name: 'Glacial Memory',
+      summary: '+25% All-Fish Mastery & Head-Start Fish Cache every run'
+    },
+    {
+      rebirths: 2,
+      id: 'rb_veteran_expedition',
+      icon: '🐧',
+      name: 'Veteran Expedition',
+      summary: 'Start every run with 3 Adélies, +15% All-Fish & +15% Glacier XP'
+    },
+    {
+      rebirths: 3,
+      id: 'rb_polar_momentum',
+      icon: '⚡',
+      name: 'Polar Momentum',
+      summary: '+20% Frost Essence Yield on Rebirths & first +2% Speed step'
+    },
+    {
+      rebirths: 5,
+      id: 'rb_ice_shelf_expansion',
+      icon: '🕳️',
+      name: 'Ice Shelf Expansion',
+      summary: 'Unlocks Fishing Holes 4–6, +20% Catch Yield & +20% Glacier XP'
+    },
+    {
+      rebirths: 6,
+      id: 'rb_royal_wardrobe',
+      icon: '🎩',
+      name: 'Royal Wardrobe',
+      summary: 'Unlocks Colony Wardrobe & +15% Frost Essence Yield'
+    },
+    {
+      rebirths: 10,
+      id: 'rb_aurora_attunement',
+      icon: '✨',
+      name: 'Aurora Attunement',
+      summary: '-5% permanent Aurora Cooldown & +25% Frost Essence Yield'
+    },
+    {
+      rebirths: 25,
+      id: 'rb_apex_glacier',
+      icon: '🏔️',
+      name: 'Apex Glacier',
+      summary: 'Start runs with 5 Adélies + 1 Gentoo & +35% All-Fish Mastery'
+    },
+    {
+      rebirths: 50,
+      id: 'rb_sovereign_pole',
+      icon: '👑',
+      name: 'Sovereign of the Pole',
+      summary: '+50% Frost Essence Yield & +5% Legendary/Mythic Aurora Perk Odds'
+    },
+    {
+      rebirths: 100,
+      id: 'rb_eternal_empire',
+      icon: '🌌',
+      name: 'Eternal Polar Empire',
+      summary: '+50% All-Fish Mastery Capstone & Eternal Crown Emblem'
+    }
+  ];
 
   // Bioluminescent Krill active tap DPS synergy (Update 2.8.0)
   const KRILL_TAP_DPS_PCT_PER_LEVEL = 0.005;        // +0.5% persistent colony DPS per tap per level
@@ -325,17 +402,112 @@
   }
 
   function calculateLevelRequirement(glacierLevel) {
-    const lvl = sanitizeInteger(glacierLevel, 1, 1, 10000);
-    const raw = 150 * Math.pow(1.32, lvl);
+    const lvl = sanitizeInteger(glacierLevel, 1, 1, MAX_GLACIER_LEVEL);
+    let raw;
+    if (lvl <= GLACIER_CURVE_TIER1_MAX) {
+      raw = 150 * Math.pow(GLACIER_CURVE_TIER1_MULT, lvl);
+    } else if (lvl <= GLACIER_CURVE_TIER2_MAX) {
+      const base40 = 150 * Math.pow(GLACIER_CURVE_TIER1_MULT, GLACIER_CURVE_TIER1_MAX);
+      raw = base40 * Math.pow(GLACIER_CURVE_TIER2_MULT, lvl - GLACIER_CURVE_TIER1_MAX);
+    } else {
+      const base40 = 150 * Math.pow(GLACIER_CURVE_TIER1_MULT, GLACIER_CURVE_TIER1_MAX);
+      const base80 = base40 * Math.pow(GLACIER_CURVE_TIER2_MULT, GLACIER_CURVE_TIER2_MAX - GLACIER_CURVE_TIER1_MAX);
+      raw = base80 * Math.pow(GLACIER_CURVE_TIER3_MULT, lvl - GLACIER_CURVE_TIER2_MAX);
+    }
     if (!Number.isFinite(raw) || raw > MAX_SAFE_RESOURCE) return MAX_SAFE_RESOURCE;
     return Math.max(1, Math.floor(raw));
   }
 
-  function calculatePendingPrestigeShards(runFish) {
+  function getRebirthMilestoneEffects(totalRebirths = 0) {
+    const reb = sanitizeInteger(totalRebirths, 0, 0, 1e6);
+    let allFishMult = 1.0;
+    let catchYieldMult = 1.0;
+    let levelXpMult = 1.0;
+    let essenceYieldMult = 1.0;
+    let auroraCooldownReductionPct = 0;
+    let rarePerkOddsBonus = 0;
+    let startFish = 0;
+    let startAdelies = 1;
+    let startGentoos = 0;
+    let hasEternalCrown = false;
+    const unlockedIds = [];
+
+    if (reb >= 1) {
+      unlockedIds.push('rb_glacial_memory');
+      allFishMult *= 1.25;
+      startFish = Math.min(50000, 500 + reb * 250);
+    }
+    if (reb >= 2) {
+      unlockedIds.push('rb_veteran_expedition');
+      allFishMult *= 1.15;
+      levelXpMult *= 1.15;
+      startAdelies = 3;
+    }
+    if (reb >= 3) {
+      unlockedIds.push('rb_polar_momentum');
+      essenceYieldMult *= 1.20;
+    }
+    if (reb >= 5) {
+      unlockedIds.push('rb_ice_shelf_expansion');
+      catchYieldMult *= 1.20;
+      levelXpMult *= 1.20;
+    }
+    if (reb >= 6) {
+      unlockedIds.push('rb_royal_wardrobe');
+      essenceYieldMult *= 1.15;
+    }
+    if (reb >= 10) {
+      unlockedIds.push('rb_aurora_attunement');
+      auroraCooldownReductionPct += 0.05;
+      essenceYieldMult *= 1.25;
+    }
+    if (reb >= 25) {
+      unlockedIds.push('rb_apex_glacier');
+      allFishMult *= 1.35;
+      startAdelies = 5;
+      startGentoos = 1;
+    }
+    if (reb >= 50) {
+      unlockedIds.push('rb_sovereign_pole');
+      essenceYieldMult *= 1.50;
+      rarePerkOddsBonus = 5;
+    }
+    if (reb >= 100) {
+      unlockedIds.push('rb_eternal_empire');
+      allFishMult *= 1.50;
+      hasEternalCrown = true;
+    }
+
+    return {
+      totalRebirths: reb,
+      allFishMult,
+      catchYieldMult,
+      levelXpMult,
+      essenceYieldMult,
+      auroraCooldownReductionPct,
+      rarePerkOddsBonus,
+      startFish,
+      startAdelies,
+      startGentoos,
+      hasEternalCrown,
+      unlockedIds,
+      unlockedCount: unlockedIds.length
+    };
+  }
+
+  function getNextRebirthMilestone(totalRebirths = 0) {
+    const reb = sanitizeInteger(totalRebirths, 0, 0, 1e6);
+    return REBIRTH_MILESTONES.find((m) => m.rebirths > reb) || null;
+  }
+
+  function calculatePendingPrestigeShards(runFish, totalRebirths = 0) {
     const fish = sanitizeFiniteNumber(runFish, 0, 0, MAX_SAFE_RESOURCE);
     if (fish < 150000) return 0;
-    const shards = Math.floor(Math.cbrt(fish / 150000));
-    return sanitizeInteger(shards, 0, 0, 1e12);
+    const baseShards = Math.floor(Math.cbrt(fish / 150000));
+    if (baseShards <= 0) return 0;
+    const fx = getRebirthMilestoneEffects(totalRebirths);
+    const boosted = Math.floor(baseShards * (fx.essenceYieldMult || 1));
+    return sanitizeInteger(Math.max(baseShards, boosted), 0, 0, 1e12);
   }
 
   function calculatePrestigeMultiplier(prestigeShards) {
@@ -426,15 +598,20 @@
     return Math.round((mult - 1) * 100);
   }
 
-  function calculateAuroraIntervalSec(coilsLevel = 0) {
+  function calculateAuroraIntervalSec(coilsLevel = 0, totalRebirths = 0) {
     const lvl = sanitizeInteger(coilsLevel, 0, 0, 1e6);
     const effectiveLvl = Math.min(AURORA_COILS_MAX_LEVEL, lvl);
-    const reductionPct = Math.min(
+    const fx = getRebirthMilestoneEffects(totalRebirths);
+    const coilsReduction = Math.min(
       AURORA_COILS_MAX_REDUCTION_PCT,
       effectiveLvl * AURORA_COILS_REDUCTION_PCT_PER_LEVEL
     );
-    const raw = Math.round(AURORA_BASE_INTERVAL_SEC * (1 - reductionPct));
-    return Math.max(AURORA_MIN_INTERVAL_SEC, raw);
+    const totalReductionPct = Math.min(0.30, coilsReduction + (fx.auroraCooldownReductionPct || 0));
+    const floorSec = (fx.auroraCooldownReductionPct || 0) > 0
+      ? AURORA_ATTUNED_MIN_INTERVAL_SEC
+      : AURORA_MIN_INTERVAL_SEC;
+    const raw = Math.round(AURORA_BASE_INTERVAL_SEC * (1 - totalReductionPct));
+    return Math.max(floorSec, raw);
   }
 
   function calculateKrillTapDpsBonus(krillLevel = 0, persistentDps = 0) {
@@ -470,10 +647,20 @@
     return ((value % mod) + mod) % mod;
   }
 
+  function calculateGlacierTierBonusMultiplier(glacierLevel) {
+    const lvl = sanitizeInteger(glacierLevel, 1, 1, MAX_GLACIER_LEVEL);
+    const completedTiers = Math.min(200, Math.floor(lvl / GLACIER_TIER_STEP));
+    if (completedTiers <= 0) return 1.0;
+    const mult = Math.pow(GLACIER_TIER_BONUS_MULT, completedTiers);
+    return Number.isFinite(mult) ? Math.min(1e15, mult) : 1e15;
+  }
+
   function calculateGlacierLevelMultiplier(glacierLevel, levelBonusRate = 0.0425) {
-    const lvl = sanitizeInteger(glacierLevel, 1, 1, 10000);
+    const lvl = sanitizeInteger(glacierLevel, 1, 1, MAX_GLACIER_LEVEL);
     const rate = sanitizeFiniteNumber(levelBonusRate, 0.0425, 0, 10);
-    return 1 + (lvl - 1) * rate;
+    const linear = 1 + (lvl - 1) * rate;
+    const tierBonus = calculateGlacierTierBonusMultiplier(lvl);
+    return linear * tierBonus;
   }
 
   function calculatePenguinCost(speciesDef, currentCount, traitCostMult = 1.0) {
@@ -830,11 +1017,20 @@
     COLONY_CAP_BASE,
     COLONY_CAP_PER_GLACIER_LEVEL,
     COLONY_CAP_PER_REBIRTH,
+    GLACIER_CURVE_TIER1_MAX,
+    GLACIER_CURVE_TIER1_MULT,
+    GLACIER_CURVE_TIER2_MAX,
+    GLACIER_CURVE_TIER2_MULT,
+    GLACIER_CURVE_TIER3_MULT,
+    GLACIER_TIER_STEP,
+    GLACIER_TIER_BONUS_MULT,
+    REBIRTH_MILESTONES,
     AURORA_BASE_INTERVAL_SEC,
     AURORA_COILS_REDUCTION_PCT_PER_LEVEL,
     AURORA_COILS_MAX_LEVEL,
     AURORA_COILS_MAX_REDUCTION_PCT,
     AURORA_MIN_INTERVAL_SEC,
+    AURORA_ATTUNED_MIN_INTERVAL_SEC,
     KRILL_TAP_DPS_PCT_PER_LEVEL,
     DUPLICATE_LEGENDARY_FISH_SECONDS,
     DUPLICATE_MYTHIC_FISH_SECONDS,
@@ -863,6 +1059,9 @@
     formatNumber,
     formatHudFish,
     calculateLevelRequirement,
+    calculateGlacierTierBonusMultiplier,
+    getRebirthMilestoneEffects,
+    getNextRebirthMilestone,
     calculatePendingPrestigeShards,
     calculatePrestigeMultiplier,
     calculatePrestigeBonusPct,

@@ -277,9 +277,12 @@
 
     <!-- Safe-Area Version Footer -->
     <footer class="splash-footer">
-      <span id="splash-version-label" class="splash-version-pill">v2.8.0</span>
+      <span id="splash-version-label" class="splash-version-pill">v2.8.5</span>
     </footer>
   </div>
+
+  <!-- Screen Reader Live Announcer (WCAG AA / TalkBack polite updates) -->
+  <div id="sr-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Game Canvas Container -->
   <div id="canvas-container">
@@ -291,8 +294,8 @@
   <div id="top-bar">
     <div class="hud-group">
       <!-- Fish Balance -->
-      <div class="fish-display" id="fish-display-box">
-        <span class="fish-icon-anim">🐟</span>
+      <div class="fish-display" id="fish-display-box" role="status" aria-label="0 fish, +0 per minute">
+        <span class="fish-icon-anim" aria-hidden="true">🐟</span>
         <span class="fish-amount" id="fish-count">0</span>
         <span class="dps-tag" id="dps-count">+0/min</span>
       </div>
@@ -348,14 +351,14 @@
     </div>
     <div class="sheet-header">
       <div class="sheet-tabs" role="tablist" aria-label="Colony menu sections">
-        <label class="tab-btn active" role="tab" aria-selected="true" tabindex="0" data-tab="penguins" data-ios-haptic-label="1">🐧 Penguins</label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="tech" data-ios-haptic-label="1">🔬 Tech</label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="glacier" data-ios-haptic-label="1">🏰 Glacier</label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="daily" data-ios-haptic-label="1">🎯 Daily <span id="daily-tab-dot" class="tab-badge-dot" style="display:none;"></span></label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="log" data-ios-haptic-label="1">💬 Log <span id="log-tab-dot" class="tab-badge-dot" style="display:none;"></span></label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="prestige" data-ios-haptic-label="1">✨ Rebirth</label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="stats" data-ios-haptic-label="1">📊 Stats</label>
-        <label class="tab-btn" role="tab" aria-selected="false" tabindex="0" data-tab="settings" data-ios-haptic-label="1">⚙️ Settings</label>
+        <label class="tab-btn active" role="tab" aria-selected="true" aria-controls="sheet-content-container" aria-label="Penguins" tabindex="0" data-tab="penguins" data-ios-haptic-label="1"><span aria-hidden="true">🐧</span> Penguins</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Tech" tabindex="-1" data-tab="tech" data-ios-haptic-label="1"><span aria-hidden="true">🔬</span> Tech</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Glacier" tabindex="-1" data-tab="glacier" data-ios-haptic-label="1"><span aria-hidden="true">🏰</span> Glacier</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Daily" tabindex="-1" data-tab="daily" data-ios-haptic-label="1"><span aria-hidden="true">🎯</span> Daily <span id="daily-tab-dot" class="tab-badge-dot" aria-hidden="true" style="display:none;"></span></label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Log" tabindex="-1" data-tab="log" data-ios-haptic-label="1"><span aria-hidden="true">💬</span> Log <span id="log-tab-dot" class="tab-badge-dot" aria-hidden="true" style="display:none;"></span></label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Rebirth" tabindex="-1" data-tab="prestige" data-ios-haptic-label="1"><span aria-hidden="true">✨</span> Rebirth</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Stats" tabindex="-1" data-tab="stats" data-ios-haptic-label="1"><span aria-hidden="true">📊</span> Stats</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Settings" tabindex="-1" data-tab="settings" data-ios-haptic-label="1"><span aria-hidden="true">⚙️</span> Settings</label>
       </div>
       <div class="header-actions" id="header-actions-box">
         <label class="buy-mult-btn" id="buy-mult-toggle" role="button" tabindex="0" aria-label="Purchase quantity multiplier" data-ios-haptic-label="1">1x</label>
@@ -544,8 +547,78 @@
     const CorePenguinSprites = (window.GlacialCore && window.GlacialCore.PenguinSprites) || null;
     const CoreSceneRenderer = (window.GlacialCore && window.GlacialCore.SceneRenderer) || null;
     const CoreParade = (window.GlacialCore && window.GlacialCore.ParadeEvent) || null;
-    const prefersReducedMotion = () =>
-      Boolean(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const prefersReducedMotion = () => {
+      try {
+        if (typeof state !== 'undefined' && state && state.accessibility) {
+          if (state.accessibility.reducedMotion === 'on') return true;
+          if (state.accessibility.reducedMotion === 'off') return false;
+        }
+      } catch (_) {}
+      return Boolean(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    };
+
+    function applyAccessibilityPreferences() {
+      if (typeof document === 'undefined' || !document.documentElement) return;
+      const a11y = (typeof state !== 'undefined' && state && state.accessibility)
+        ? state.accessibility
+        : { reducedMotion: 'system', highContrast: false, largeText: false };
+      const rootEl = document.documentElement;
+      rootEl.classList.toggle('a11y-reduced-motion', prefersReducedMotion());
+      rootEl.classList.toggle('a11y-high-contrast', Boolean(a11y.highContrast));
+      rootEl.classList.toggle('a11y-large-text', Boolean(a11y.largeText));
+    }
+
+    function announceToScreenReader(message) {
+      if (!message || typeof document === 'undefined') return;
+      const el = document.getElementById('sr-announcer');
+      if (!el) return;
+      el.textContent = '';
+      setTimeout(() => {
+        if (el) el.textContent = String(message);
+      }, 24);
+    }
+
+    let activeModalTrapEl = null;
+    let lastFocusedBeforeModal = null;
+    const BACKGROUND_SHELL_IDS = ['canvas-container', 'top-bar', 'bottom-sheet', 'collapsed-pill'];
+
+    function setBackgroundInert(isInert) {
+      if (typeof document === 'undefined') return;
+      BACKGROUND_SHELL_IDS.forEach((id) => {
+        const node = document.getElementById(id);
+        if (!node) return;
+        try { node.inert = Boolean(isInert); } catch (_) {}
+        if (isInert) node.setAttribute('aria-hidden', 'true');
+        else node.removeAttribute('aria-hidden');
+      });
+    }
+
+    function activateModalFocusTrap(modalEl, initialFocusEl = null) {
+      if (!modalEl) return;
+      if (!activeModalTrapEl && typeof document !== 'undefined' && document.activeElement) {
+        lastFocusedBeforeModal = document.activeElement;
+      }
+      activeModalTrapEl = modalEl;
+      setBackgroundInert(true);
+      const focusTarget = initialFocusEl || modalEl.querySelector('button:not([disabled]), [role="button"]:not([aria-disabled="true"]), input:not([disabled]), [tabindex="0"]');
+      if (focusTarget && typeof focusTarget.focus === 'function') {
+        try { focusTarget.focus({ preventScroll: true }); } catch (_) {}
+      }
+    }
+
+    function restoreFocusAfterModal(modalEl) {
+      if (activeModalTrapEl && (!modalEl || activeModalTrapEl === modalEl)) {
+        activeModalTrapEl = null;
+      }
+      if (!activeModalTrapEl) {
+        setBackgroundInert(false);
+        const target = lastFocusedBeforeModal;
+        lastFocusedBeforeModal = null;
+        if (target && typeof target.focus === 'function' && (typeof document === 'undefined' || document.contains(target))) {
+          try { target.focus({ preventScroll: true }); } catch (_) {}
+        }
+      }
+    }
 
     // SoundEngine loaded from ./js/sound-engine.js
     const sound = new SoundEngine();
@@ -766,6 +839,11 @@
         this.lastColonySpeechEndedAt = 0;
         this.lastSeenFeatureReleaseId = '';
         this.disableRoutineToasts = false;
+        this.accessibility = {
+          reducedMotion: 'system',
+          highContrast: false,
+          largeText: false
+        };
         this.speciesFishRemainder = {};
         this.isFactoryResetting = false;
       }
@@ -1039,13 +1117,34 @@
         });
       }
 
+      getRebirthMilestoneEffects() {
+        if (CoreEconomy && typeof CoreEconomy.getRebirthMilestoneEffects === 'function') {
+          return CoreEconomy.getRebirthMilestoneEffects(this.totalRebirths);
+        }
+        return {
+          totalRebirths: this.totalRebirths || 0,
+          allFishMult: 1.0,
+          catchYieldMult: 1.0,
+          levelXpMult: 1.0,
+          essenceYieldMult: 1.0,
+          auroraCooldownReductionPct: 0,
+          rarePerkOddsBonus: 0,
+          startFish: 0,
+          startAdelies: 1,
+          startGentoos: 0,
+          hasEternalCrown: false,
+          unlockedIds: [],
+          unlockedCount: 0
+        };
+      }
+
       getLevelReq() {
         if (CoreEconomy) return CoreEconomy.calculateLevelRequirement(this.glacierLevel);
         return Math.floor(150 * Math.pow(1.32, this.glacierLevel));
       }
 
       getPendingPrestigeShards() {
-        if (CoreEconomy) return CoreEconomy.calculatePendingPrestigeShards(this.runFish);
+        if (CoreEconomy) return CoreEconomy.calculatePendingPrestigeShards(this.runFish, this.totalRebirths);
         return Math.floor(Math.cbrt((this.runFish || 0) / 150000));
       }
 
@@ -1193,6 +1292,7 @@
         const base = 1;
         const krillBonus = 1 + (krillLv * 0.5);
         const prestige = this.getPrestigeMultiplier();
+        const rbFx = this.getRebirthMilestoneEffects();
         const levelBonus = this.getGlacierLevelMultiplier();
         const streakBonus = this.getDailyStreakFishMultiplier();
         const synergies = this.getColonySynergies();
@@ -1201,7 +1301,7 @@
         const polarSurge = this.polarSurgeTimer > 0 ? 2 : 1;
         const paradeBoost = this.paradeBoostTimer > 0 ? (CoreParade ? CoreParade.PARADE_BOOST_MULTIPLIER : 2) : 1;
         const weatherMult = this.getWeatherYieldMultiplier();
-        const rawClick = base * krillBonus * prestige * levelBonus * streakBonus * synergies.allFishMult * frenzy * supernova * polarSurge * paradeBoost * weatherMult * this.clickMult;
+        const rawClick = base * krillBonus * prestige * (rbFx.allFishMult || 1) * levelBonus * streakBonus * synergies.allFishMult * frenzy * supernova * polarSurge * paradeBoost * weatherMult * this.clickMult;
         // Krill DPS tap scaling: +0.5% persistent colony DPS per Krill level (already includes global multipliers)
         const persistentDps = this.calculatePersistentOfflineDPS();
         const krillDpsBonus = (CoreEconomy && typeof CoreEconomy.calculateKrillTapDpsBonus === 'function')
@@ -1261,6 +1361,7 @@
         const techRef = (options && options.techOverride) ? options.techOverride : this.tech;
         const syn = synergies || this.getColonySynergies();
         const prestige = this.getPrestigeMultiplier();
+        const rbFx = this.getRebirthMilestoneEffects();
         const levelBonus = this.getGlacierLevelMultiplier();
         const streakBonus = this.getDailyStreakFishMultiplier();
         const cryoBonus = 1 + ((techRef.cryo_storage || 0) * 0.2);
@@ -1269,7 +1370,7 @@
         const polarSurge = (includeTransient && this.polarSurgeTimer > 0) ? 2 : 1;
         const paradeBoost = (includeTransient && this.paradeBoostTimer > 0) ? (CoreParade ? CoreParade.PARADE_BOOST_MULTIPLIER : 2) : 1;
         const weatherMult = includeWeather ? this.getWeatherYieldMultiplier() : 1.0;
-        return prestige * levelBonus * streakBonus * cryoBonus * frenzy * supernova * polarSurge * paradeBoost * weatherMult * syn.allFishMult;
+        return prestige * (rbFx.allFishMult || 1) * levelBonus * streakBonus * cryoBonus * frenzy * supernova * polarSurge * paradeBoost * weatherMult * syn.allFishMult;
       }
 
       getSpeciesTripMetrics(speciesId, synergies = null, options = {}) {
@@ -1286,7 +1387,8 @@
         const emperorMult = (sp.id === 'emperor' && this.emperorBoost > 0) ? (1 + this.emperorBoost) : 1;
         const expansionHoleMult = this.getExpansionHoleYieldMultiplier();
         const rebirthSpeedMult = this.getRebirthSpeedMultiplier();
-        const baseCatch = sp.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitAvg.yieldMult * this.perkCatchMult * lineBonus * emperorMult * syn.catchYieldMult * expansionHoleMult;
+        const rbFx = this.getRebirthMilestoneEffects();
+        const baseCatch = sp.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * traitAvg.yieldMult * this.perkCatchMult * lineBonus * emperorMult * syn.catchYieldMult * expansionHoleMult * (rbFx.catchYieldMult || 1);
 
         let perPenguinTripYield = 0;
         let weatherSpeedMult = 1.0;
@@ -1483,10 +1585,12 @@
           : (Number.isFinite(amount) && amount > 0 ? amount : 0);
         if (!(safeAmt > 0)) return;
         const safeAdd = CoreEconomy ? CoreEconomy.safeAddResource : ((a, b) => a + b);
+        const rbFx = this.getRebirthMilestoneEffects();
+        const levelXpGain = safeAmt * (rbFx.levelXpMult || 1);
         this.fish = safeAdd(this.fish, safeAmt);
         this.lifetimeFish = safeAdd(this.lifetimeFish, safeAmt);
         this.runFish = safeAdd(this.runFish, safeAmt);
-        this.levelFish = safeAdd(this.levelFish, safeAmt);
+        this.levelFish = safeAdd(this.levelFish, levelXpGain);
 
         dailyManager.track('collect_fish', safeAmt);
         if (this.getCurrentWeather().id === 'blizzard') {
@@ -1494,6 +1598,7 @@
         }
 
         const maxGlacierLevel = CoreEconomy ? CoreEconomy.MAX_GLACIER_LEVEL : 10000;
+        const prevLevel = this.glacierLevel;
         let levelsGained = 0;
         let req = this.getLevelReq();
         while (this.glacierLevel < maxGlacierLevel && this.levelFish >= req && levelsGained < 10) {
@@ -1504,7 +1609,13 @@
         }
         if (levelsGained > 0) {
           sound.playLevelUp();
-          showToast(`🧊 Glacier Level Up! Now Level ${this.glacierLevel} (+${formatPct(GLACIER_LEVEL_BONUS_RATE * 100)}% Production per level)`, '🧊', { category: 'boost' });
+          const tierStep = CoreEconomy ? CoreEconomy.GLACIER_TIER_STEP : 25;
+          const crossedTier = Math.floor(this.glacierLevel / tierStep) > Math.floor(prevLevel / tierStep);
+          const msg = crossedTier
+            ? `🏔️ Glacier Tier Milestone! Level ${this.glacierLevel} (+15% compounding Glacier Tier Bonus!)`
+            : `🧊 Glacier Level Up! Now Level ${this.glacierLevel} (+${formatPct(GLACIER_LEVEL_BONUS_RATE * 100)}% Production per level)`;
+          showToast(msg, crossedTier ? '🏔️' : '🧊', { category: 'boost' });
+          announceToScreenReader(`Glacier Level ${this.glacierLevel} reached.`);
           spawnLevelUpCelebration();
           this.save({ immediate: true });
         }
@@ -1695,7 +1806,7 @@
       buildSavePayload() {
         const now = Date.now();
         return {
-          saveVersion: CoreSave ? CoreSave.CURRENT_SAVE_VERSION : 5,
+          saveVersion: CoreSave ? CoreSave.CURRENT_SAVE_VERSION : 6,
           savedAt: now,
           fish: this.fish,
           lifetimeFish: this.lifetimeFish,
@@ -1775,6 +1886,13 @@
           pendingOfflineFish: this.pendingOfflineFish,
           lastSeenFeatureReleaseId: this.lastSeenFeatureReleaseId,
           disableRoutineToasts: Boolean(this.disableRoutineToasts),
+          accessibility: {
+            reducedMotion: (this.accessibility && ['system', 'on', 'off'].includes(this.accessibility.reducedMotion))
+              ? this.accessibility.reducedMotion
+              : 'system',
+            highContrast: Boolean(this.accessibility && this.accessibility.highContrast),
+            largeText: Boolean(this.accessibility && this.accessibility.largeText)
+          },
           completedPermanentMilestones: Array.isArray(this.completedPermanentMilestones) ? this.completedPermanentMilestones.slice() : [],
           completedRunMilestones: Array.isArray(this.completedRunMilestones) ? this.completedRunMilestones.slice() : [],
           skippedMilestones: Array.isArray(this.skippedMilestones) ? this.skippedMilestones.slice() : [],
@@ -2053,6 +2171,22 @@
           this.showAllTabs = Boolean(data.showAllTabs);
           this.milestoneBarExpanded = Boolean(data.milestoneBarExpanded);
 
+          // Schema v6 Accessibility Preferences
+          if (data.accessibility && typeof data.accessibility === 'object') {
+            this.accessibility = {
+              reducedMotion: ['system', 'on', 'off'].includes(data.accessibility.reducedMotion)
+                ? data.accessibility.reducedMotion
+                : 'system',
+              highContrast: Boolean(data.accessibility.highContrast),
+              largeText: Boolean(data.accessibility.largeText)
+            };
+          } else {
+            this.accessibility = { reducedMotion: 'system', highContrast: false, largeText: false };
+          }
+          if (typeof applyAccessibilityPreferences === 'function') {
+            applyAccessibilityPreferences();
+          }
+
           // Clear any active 30s Hotspot window on reload, while restoring a paused Hotspot cooldown
           this.hotspotHoleId = null;
           this.hotspotActiveTimer = 0;
@@ -2069,7 +2203,7 @@
 
           // Restore paused Aurora Perks countdown across launches (never ticked offline)
           this.auroraEventInterval = CoreEconomy
-            ? CoreEconomy.calculateAuroraIntervalSec(this.tech.aurora_coils)
+            ? CoreEconomy.calculateAuroraIntervalSec(this.tech.aurora_coils, this.totalRebirths)
             : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (this.tech.aurora_coils || 0) * 0.02))));
           if (typeof data.auroraEventTimer === 'number' && Number.isFinite(data.auroraEventTimer) && data.auroraEventTimer > 0) {
             this.auroraEventTimer = Math.max(1, Math.min(this.auroraEventInterval, data.auroraEventTimer));
@@ -3928,7 +4062,7 @@
         const isDocumentHiddenNow = typeof document !== 'undefined' && document.hidden;
         if (!state.isAuroraModalOpen && !state.isAuroraAlertActive && !isOfflineOrWhatsNewBlocking && !isSplashActiveNow && !isDocumentHiddenNow) {
           const targetInterval = CoreEconomy
-            ? CoreEconomy.calculateAuroraIntervalSec(state.tech.aurora_coils)
+            ? CoreEconomy.calculateAuroraIntervalSec(state.tech.aurora_coils, state.totalRebirths)
             : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (state.tech.aurora_coils || 0) * 0.02))));
           state.auroraEventInterval = targetInterval;
           if (state.auroraEventTimer > targetInterval) {
@@ -4582,12 +4716,18 @@
     }
 
     function rollAuroraBlessingCards() {
+      const rbFx = (state && typeof state.getRebirthMilestoneEffects === 'function')
+        ? state.getRebirthMilestoneEffects()
+        : { rarePerkOddsBonus: 0 };
+      const oddsBonus = Math.max(0, Math.min(10, Math.floor(rbFx.rarePerkOddsBonus || 0)));
+      const legAdd = Math.ceil(oddsBonus * 0.6);
+      const mythAdd = Math.max(0, oddsBonus - legAdd);
       const rarityWeights = [
-        { rarity: 'trivial', weight: 16 },
+        { rarity: 'trivial', weight: Math.max(6, 16 - oddsBonus) },
         { rarity: 'common', weight: 38 },
         { rarity: 'rare', weight: 26 },
-        { rarity: 'legendary', weight: 14 },
-        { rarity: 'mythic', weight: 6 }
+        { rarity: 'legendary', weight: 14 + legAdd },
+        { rarity: 'mythic', weight: 6 + mythAdd }
       ];
 
       const buckets = {
@@ -4692,6 +4832,8 @@
       modalEl.scrollTop = 0;
       if (modalCard) modalCard.scrollTop = 0;
       modalEl.classList.add('open');
+      activateModalFocusTrap(modalEl);
+      announceToScreenReader('Aurora Blessing arrived. Select one of three perks.');
 
       if (state.auroraTimerInterval) clearInterval(state.auroraTimerInterval);
       updateAuroraTimerUI();
@@ -4788,7 +4930,11 @@
       }
 
       state.isAuroraModalOpen = false;
-      document.getElementById('aurora-modal').classList.remove('open');
+      const auroraModalEl = document.getElementById('aurora-modal');
+      if (auroraModalEl) {
+        auroraModalEl.classList.remove('open');
+        restoreFocusAfterModal(auroraModalEl);
+      }
 
       sound.playLevelUp();
       sound.triggerHaptic('collect');
@@ -5159,17 +5305,33 @@
         glacierLevel: rebirthLevelReached
       });
 
-      state.fish = 0;
-      state.runFish = 0;
+      const rbFx = typeof state.getRebirthMilestoneEffects === 'function'
+        ? state.getRebirthMilestoneEffects()
+        : { startFish: 0, startAdelies: 1, startGentoos: 0, essenceYieldMult: 1, allFishMult: 1, catchYieldMult: 1, levelXpMult: 1, auroraCooldownReduction: 0 };
+      const unlockedMilestone = (CoreEconomy && Array.isArray(CoreEconomy.REBIRTH_MILESTONES))
+        ? (CoreEconomy.REBIRTH_MILESTONES.find(m => m.rebirths === state.totalRebirths) || null)
+        : null;
+
+      state.fish = Math.max(0, Math.floor(rbFx.startFish || 0));
+      state.runFish = state.fish;
       state.glacierLevel = 1;
       state.levelFish = 0;
       if (typeof displayedFish !== 'undefined') {
-        displayedFish = 0;
+        displayedFish = state.fish;
       }
-      const starterTrait = rollRandomTraitId();
+      const startAdelies = Math.max(1, Math.floor(rbFx.startAdelies || 1));
+      const startGentoos = Math.max(0, Math.floor(rbFx.startGentoos || 0));
+      const buildStarterTraits = (count) => {
+        const counts = {};
+        for (let i = 0; i < count; i++) {
+          const tid = rollRandomTraitId();
+          counts[tid] = (counts[tid] || 0) + 1;
+        }
+        return counts;
+      };
       state.penguins = {
-        adelie: { count: 1, level: 1, nextTrait: rollRandomTraitId(), traitCounts: { [starterTrait]: 1 } },
-        gentoo: { count: 0, level: 1, nextTrait: rollRandomTraitId(), traitCounts: {} },
+        adelie: { count: startAdelies, level: 1, nextTrait: rollRandomTraitId(), traitCounts: buildStarterTraits(startAdelies) },
+        gentoo: { count: startGentoos, level: 1, nextTrait: rollRandomTraitId(), traitCounts: startGentoos > 0 ? buildStarterTraits(startGentoos) : {} },
         chinstrap: { count: 0, level: 1, nextTrait: rollRandomTraitId(), traitCounts: {} },
         emperor: { count: 0, level: 1, nextTrait: rollRandomTraitId(), traitCounts: {} },
         cyber: { count: 0, level: 1, nextTrait: rollRandomTraitId(), traitCounts: {} }
@@ -5211,7 +5373,9 @@
       state.goldenFishTimer = 0;
       state.paradeBoostTimer = 0;
       state.clearActiveHotspot(true);
-      state.auroraEventInterval = CoreEconomy ? CoreEconomy.AURORA_BASE_INTERVAL_SEC : 540;
+      state.auroraEventInterval = CoreEconomy
+        ? CoreEconomy.calculateAuroraIntervalSec(0, state.totalRebirths)
+        : 540;
       state.auroraEventTimer = state.auroraEventInterval;
       state.tempSpeedBoost = 0;
       state.completedRunMilestones = [];
@@ -5242,7 +5406,8 @@
         multiplierPct,
         multiplierFactor: state.getPrestigeMultiplier(),
         keptPreservedCount,
-        resetPerksCount
+        resetPerksCount,
+        unlockedMilestone
       };
     }
 
@@ -5251,7 +5416,12 @@
 
     function closeRebirthConfirmModal() {
       const modal = document.getElementById('rebirth-confirm-modal');
-      if (modal) modal.style.display = 'none';
+      if (modal) {
+        modal.style.display = 'none';
+        if (typeof restoreFocusAfterModal === 'function') {
+          restoreFocusAfterModal(modal);
+        }
+      }
     }
 
     function startGlacialRebirthFlow() {
@@ -5269,6 +5439,24 @@
       if (typeof sound.setCutsceneMode === 'function') {
         sound.setCutsceneMode(true);
       }
+      const announceRebirthResult = (result) => {
+        if (!result) return;
+        if (result.unlockedMilestone) {
+          const msg = `${result.unlockedMilestone.icon} Rebirth Milestone Unlocked: ${result.unlockedMilestone.name}! (${result.unlockedMilestone.summary})`;
+          showToast(msg, result.unlockedMilestone.icon, { category: 'system', durationMs: 5200 });
+          if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
+          return;
+        }
+        if (result.keptPreservedCount > 0) {
+          const msg = `🌟 Glacial Rebirth! ${result.keptPreservedCount} Legendary/Mythic perk${result.keptPreservedCount > 1 ? 's' : ''} preserved; Ice Castle & other upgrades reset.`;
+          showToast(msg, '🌟', { category: 'system', durationMs: 4200 });
+          if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
+        } else {
+          const msg = `🌟 Glacial Rebirth complete! Bonus multiplier now +${result.multiplierPct}%!`;
+          showToast(msg, '🌟', { category: 'system', durationMs: 4200 });
+          if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
+        }
+      };
       if (typeof prestigeCutscene !== 'undefined' && typeof prestigeCutscene.play === 'function') {
         prestigeCutscene.play({
           pendingShards: currentPending,
@@ -5277,12 +5465,7 @@
             if (typeof sound.setCutsceneMode === 'function') {
               sound.setCutsceneMode(false);
             }
-            if (!result) return;
-            if (result.keptPreservedCount > 0) {
-              showToast(`🌟 Glacial Rebirth! ${result.keptPreservedCount} Legendary/Mythic perk${result.keptPreservedCount > 1 ? 's' : ''} preserved; Ice Castle & other upgrades reset.`, '🌟', { category: 'system', durationMs: 4200 });
-            } else {
-              showToast(`🌟 Glacial Rebirth complete! Bonus multiplier now +${result.multiplierPct}%!`, '🌟', { category: 'system', durationMs: 4200 });
-            }
+            announceRebirthResult(result);
           }
         });
       } else {
@@ -5291,11 +5474,7 @@
           sound.setCutsceneMode(false);
         }
         sound.playLevelUp();
-        if (result.keptPreservedCount > 0) {
-          showToast(`🌟 Glacial Rebirth! ${result.keptPreservedCount} Legendary/Mythic perk${result.keptPreservedCount > 1 ? 's' : ''} preserved; Ice Castle & other upgrades reset.`, '🌟', { category: 'system', durationMs: 4200 });
-        } else {
-          showToast(`🌟 Glacial Rebirth complete! Bonus multiplier now +${result.multiplierPct}%!`, '🌟', { category: 'system', durationMs: 4200 });
-        }
+        announceRebirthResult(result);
       }
     }
 
@@ -5318,6 +5497,9 @@
         ? CoreEconomy.formatPrestigeBonusPct(totalAfter)
         : Number((totalAfter * 2).toFixed(2)).toString();
       const nextRebirthNum = (state.totalRebirths || 0) + 1;
+      const upcomingMilestone = (CoreEconomy && Array.isArray(CoreEconomy.REBIRTH_MILESTONES))
+        ? (CoreEconomy.REBIRTH_MILESTONES.find(m => m.rebirths === nextRebirthNum) || null)
+        : null;
       const curSpeedPct = CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function'
         ? CoreEconomy.calculateRebirthSpeedBonusPct(state.totalRebirths)
         : Math.min(100, Math.floor((state.totalRebirths || 0) / 3) * 2);
@@ -5335,14 +5517,18 @@
 
       if (essenceEl) essenceEl.textContent = `+${currentPending} 💎`;
       if (boostEl) {
-        boostEl.textContent = unlocksSpeedStep
+        let boostLine = unlocksSpeedStep
           ? `+${boostPct}% Fish (Total: +${totalBoostPct}%) & ⚡ +2% Speed (Now +${nextSpeedPct}%)!`
           : `+${boostPct}% Boost (New Total: +${totalBoostPct}% Fish/min)`;
+        if (upcomingMilestone) {
+          boostLine += ` • ${upcomingMilestone.icon} Unlocks ${upcomingMilestone.name}: ${upcomingMilestone.summary}`;
+        }
+        boostEl.textContent = boostLine;
       }
       if (preservedEl) {
         preservedEl.textContent = preservedCountNow > 0
-          ? `🛡️ Preserved Forever: ${preservedCountNow} Legendary/Mythic perk${preservedCountNow === 1 ? '' : 's'} will remain active.`
-          : '🛡️ Permanent Bonus: Your Frost Essence multiplier stays forever (no Legendary/Mythic perks yet).';
+          ? `🛡️ Preserved Forever: ${preservedCountNow} Legendary/Mythic perk${preservedCountNow === 1 ? '' : 's'} & all Rebirth Milestones stay active.`
+          : '🛡️ Permanent Bonus: Your Frost Essence multiplier & Rebirth Milestones stay forever.';
       }
 
       modal.style.display = 'flex';
@@ -5351,12 +5537,14 @@
       };
       if (cancelBtn) {
         cancelBtn.onclick = () => closeRebirthConfirmModal();
-        if (typeof cancelBtn.focus === 'function') {
-          try { cancelBtn.focus({ preventScroll: true }); } catch (_) {}
-        }
       }
       if (executeBtn) {
         executeBtn.onclick = () => startGlacialRebirthFlow();
+      }
+      if (typeof activateModalFocusTrap === 'function') {
+        activateModalFocusTrap(modal, cancelBtn);
+      } else if (cancelBtn && typeof cancelBtn.focus === 'function') {
+        try { cancelBtn.focus({ preventScroll: true }); } catch (_) {}
       }
     }
 
@@ -5434,8 +5622,12 @@
         claimBtn.onclick = () => {
           claimOfflineCatch();
         };
-        if (!options.allowUnderSplash && typeof claimBtn.focus === 'function') {
-          try { claimBtn.focus({ preventScroll: true }); } catch (_) {}
+        if (!options.allowUnderSplash) {
+          if (typeof activateModalFocusTrap === 'function') {
+            activateModalFocusTrap(modal, claimBtn);
+          } else if (typeof claimBtn.focus === 'function') {
+            try { claimBtn.focus({ preventScroll: true }); } catch (_) {}
+          }
         }
       }
       return true;
@@ -5490,9 +5682,16 @@
           state.lastSeenFeatureReleaseId = LATEST_FEATURE_RELEASE.id;
           state.save({ immediate: true });
           modal.style.display = 'none';
+          if (typeof restoreFocusAfterModal === 'function') {
+            restoreFocusAfterModal(modal);
+          }
         };
-        if (!options.allowUnderSplash && typeof dismissBtn.focus === 'function') {
-          try { dismissBtn.focus({ preventScroll: true }); } catch (_) {}
+        if (!options.allowUnderSplash) {
+          if (typeof activateModalFocusTrap === 'function') {
+            activateModalFocusTrap(modal, dismissBtn);
+          } else if (typeof dismissBtn.focus === 'function') {
+            try { dismissBtn.focus({ preventScroll: true }); } catch (_) {}
+          }
         }
       }
       return true;
@@ -5501,7 +5700,12 @@
     // --- FACTORY RESET FLOW (SAFE 2-STEP WIPE) ---
     function closeFactoryResetModal() {
       const modal = document.getElementById('factory-reset-modal');
-      if (modal) modal.style.display = 'none';
+      if (modal) {
+        modal.style.display = 'none';
+        if (typeof restoreFocusAfterModal === 'function') {
+          restoreFocusAfterModal(modal);
+        }
+      }
     }
 
     function performFactoryReset() {
@@ -5556,6 +5760,9 @@
       }
 
       modal.style.display = 'flex';
+      if (typeof activateModalFocusTrap === 'function') {
+        activateModalFocusTrap(modal, cancelBtn);
+      }
 
       if (cancelBtn) {
         cancelBtn.onclick = () => closeFactoryResetModal();
@@ -5661,9 +5868,11 @@
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.classList.remove('active');
         b.setAttribute('aria-selected', 'false');
+        b.setAttribute('tabindex', '-1');
       });
       targetBtn.classList.add('active');
       targetBtn.setAttribute('aria-selected', 'true');
+      targetBtn.setAttribute('tabindex', '0');
       state.currentTab = tabId;
       if (tabId === 'log') {
         const logDot = document.getElementById('log-tab-dot');
@@ -5719,9 +5928,11 @@
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const tabId = btn.getAttribute('data-tab');
         const isVisible = visibleTabs.has(tabId);
+        const isActive = isVisible && tabId === state.currentTab;
         btn.classList.toggle('is-locked-tab', !isVisible);
         btn.setAttribute('aria-hidden', isVisible ? 'false' : 'true');
-        btn.setAttribute('tabindex', isVisible ? '0' : '-1');
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.setAttribute('tabindex', isActive ? '0' : '-1');
         if (announceNew && newlyUnlocked.includes(tabId)) {
           btn.classList.remove('is-newly-unlocked');
           void btn.offsetWidth;
@@ -6330,11 +6541,12 @@
           // Live transparent impact badge for every Glacier Tech card
           let impactText = '';
           if (tech.id === 'aurora_coils') {
-            const curSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, currentLvl * 0.02))));
+            const curSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl, state.totalRebirths) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, currentLvl * 0.02))));
+            const attunedSuffix = (state.totalRebirths || 0) >= 10 ? ' (-25% w/ Attunement)' : ' (-20%)';
             if (isMaxed) {
-              impactText = `⚡ MAXED • Aurora every ${formatWeatherCountdown(curSec)} (-20%)`;
+              impactText = `⚡ MAXED • Aurora every ${formatWeatherCountdown(curSec)}${attunedSuffix}`;
             } else {
-              const nextSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl + qty) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (currentLvl + qty) * 0.02))));
+              const nextSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl + qty, state.totalRebirths) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (currentLvl + qty) * 0.02))));
               const savedSec = Math.max(0, curSec - nextSec);
               impactText = `⏱️ ${formatWeatherCountdown(curSec)} → ${formatWeatherCountdown(nextSec)} (-${savedSec}s cooldown)`;
             }
@@ -6977,7 +7189,11 @@
 
       } else if (state.currentTab === 'prestige') {
         const pendingShards = state.getPendingPrestigeShards();
-        const nextShardThreshold = Math.pow(pendingShards + 1, 3) * 150000;
+        const rbFx = typeof state.getRebirthMilestoneEffects === 'function'
+          ? state.getRebirthMilestoneEffects()
+          : { allFishMult: 1, catchYieldMult: 1, essenceYieldMult: 1, levelXpMult: 1, startFish: 0, startAdelies: 1, startGentoos: 0, unlockedCount: 0, totalMilestones: 9 };
+        const baseShardsForNext = Math.ceil((pendingShards + 1) / Math.max(1, rbFx.essenceYieldMult || 1));
+        const nextShardThreshold = Math.pow(Math.max(1, baseShardsForNext), 3) * 150000;
         const currentMultiplierPct = CoreEconomy
           ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards)
           : Number((state.prestigeShards * 2).toFixed(2)).toString();
@@ -6993,13 +7209,40 @@
         const preservedList = (state.collectedPerks || []).filter(p => p.rarity === 'legendary' || p.rarity === 'mythic');
         const preservedCount = preservedList.length;
 
+        const allRebirthMilestones = (CoreEconomy && Array.isArray(CoreEconomy.REBIRTH_MILESTONES))
+          ? CoreEconomy.REBIRTH_MILESTONES
+          : [];
+        const nextMilestoneDef = (CoreEconomy && typeof CoreEconomy.getNextRebirthMilestone === 'function')
+          ? CoreEconomy.getNextRebirthMilestone(state.totalRebirths)
+          : null;
+        const masteryFishPct = Math.round(((rbFx.allFishMult || 1) - 1) * 100);
+        const essenceYieldPct = Math.round(((rbFx.essenceYieldMult || 1) - 1) * 100);
+        const xpBonusPct = Math.round(((rbFx.levelXpMult || 1) - 1) * 100);
+        const milestoneRowsHtml = allRebirthMilestones.map(ms => {
+          const isUnlocked = (state.totalRebirths || 0) >= ms.rebirths;
+          const isNext = !isUnlocked && nextMilestoneDef && nextMilestoneDef.id === ms.id;
+          const badgeText = isUnlocked ? 'UNLOCKED ✓' : (isNext ? `NEXT • R${ms.rebirths}` : `REBIRTH #${ms.rebirths}`);
+          return `
+            <div class="rebirth-ms-row ${isUnlocked ? 'is-unlocked' : (isNext ? 'is-next' : '')}">
+              <div class="rebirth-ms-icon" aria-hidden="true">${ms.icon}</div>
+              <div class="rebirth-ms-body">
+                <div class="rebirth-ms-top">
+                  <span class="rebirth-ms-name">${ms.name}</span>
+                  <span class="rebirth-ms-badge">${badgeText}</span>
+                </div>
+                <div class="rebirth-ms-desc">${ms.summary}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
         const prestigeBox = document.createElement('div');
         prestigeBox.className = 'prestige-box';
         prestigeBox.innerHTML = `
-          <div class="prestige-shard-icon">💎</div>
+          <div class="prestige-shard-icon" aria-hidden="true">💎</div>
           <div class="prestige-title">Glacial Rebirth</div>
           <p style="font-size: 12px; color: #cbd5e1; line-height: 1.4;">
-            Shatter the current ice shelf into celestial Frost Essence (+2% permanent production each). Every 3 Glacial Rebirths also grants a permanent +2% colony collection speed boost!
+            Shatter the current ice shelf into celestial Frost Essence (+2% permanent production each). Every Rebirth unlocks permanent Milestone bonuses, and every 3 Rebirths adds +2% permanent colony speed!
           </p>
           <div class="rebirth-evolution-box">
             <div class="rebirth-evo-header">
@@ -7011,26 +7254,42 @@
                 ? `Completed ${state.totalRebirths || 0} Rebirth${(state.totalRebirths || 0) === 1 ? '' : 's'} • Next +2% permanent speed at Rebirth #${nextSpeedMilestone}`
                 : `MAX EVOLUTION REACHED (+100% permanent collection speed)!`}
             </div>
+            ${(masteryFishPct > 0 || essenceYieldPct > 0 || xpBonusPct > 0) ? `
+              <div class="rebirth-evo-sub" style="margin-top: 4px; color: #a7f3d0;">
+                🏔️ Active Milestones: ${masteryFishPct > 0 ? `+${masteryFishPct}% All Fish` : ''}${xpBonusPct > 0 ? ` • +${xpBonusPct}% Glacier XP` : ''}${essenceYieldPct > 0 ? ` • +${essenceYieldPct}% Essence Yield` : ''}
+              </div>
+            ` : ''}
           </div>
           <div style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px; text-align: left; font-size: 11px; line-height: 1.4; color: #fde68a;">
             🛡️ <strong>Perk Preservation Rule:</strong>
-            All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong>, which remain active across all Glacial Rebirth cycles.
+            All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong> and <strong>Rebirth Milestones</strong>, which stay active forever.
             <div style="margin-top: 4px; font-weight: 700; color: #ffffff;">
               Currently Preserved: ${preservedCount} Legendary/Mythic Perk${preservedCount === 1 ? '' : 's'}
             </div>
           </div>
-          <div style="background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px;">
-            <div style="font-size: 11px; color: #94a3b8;">Current Frost Essence (+2% each)</div>
+          <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px;">
+            <div style="font-size: 11px; color: #cbd5e1;">Current Frost Essence (+2% each)</div>
             <div class="prestige-stat-val">${state.prestigeShards} 💎 (+${currentMultiplierPct}% Fish/min)</div>
           </div>
-          <div style="background: rgba(0,0,0,0.25); border-radius: 12px; padding: 10px;">
-            <div style="font-size: 11px; color: #94a3b8;">New Essence Gained on Rebirth</div>
-            <div style="font-size: 20px; font-weight: 800; color: #a855f7;">+${pendingShards} 💎 (+${nextMultiplierPct}% Boost)</div>
-            <div style="font-size: 10px; color: #94a3b8; margin-top: 4px;">Run Fish: ${formatNumber(state.runFish || 0)} • Next +1 💎 at ${formatNumber(nextShardThreshold)}</div>
+          <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px;">
+            <div style="font-size: 11px; color: #cbd5e1;">New Essence Gained on Rebirth${essenceYieldPct > 0 ? ` (+${essenceYieldPct}% Milestone Yield)` : ''}</div>
+            <div style="font-size: 20px; font-weight: 800; color: #c084fc;">+${pendingShards} 💎 (+${nextMultiplierPct}% Boost)</div>
+            <div style="font-size: 11px; color: #cbd5e1; margin-top: 4px;">Run Fish: ${formatNumber(state.runFish || 0)} • Next +1 💎 at ${formatNumber(nextShardThreshold)}</div>
           </div>
           <label class="prestige-btn ${pendingShards > 0 ? '' : 'is-disabled'}" role="button" tabindex="${pendingShards > 0 ? '0' : '-1'}" aria-disabled="${pendingShards > 0 ? 'false' : 'true'}" data-ios-haptic-label="${pendingShards > 0 ? '1' : '0'}" id="rebirth-action-btn" data-milestone-target="prestige-rebirth-btn">
             ${pendingShards > 0 ? 'REBIRTH WITH ESSENCE' : 'EARN MORE RUN FISH'}
           </label>
+          ${allRebirthMilestones.length > 0 ? `
+            <div class="rebirth-milestones-card" id="rebirth-milestones-card">
+              <div class="rebirth-ms-header">
+                <span class="rebirth-ms-title">🏔️ Rebirth Milestone Ladder</span>
+                <span class="rebirth-ms-progress-pill">${rbFx.unlockedCount || 0} / ${allRebirthMilestones.length} Unlocked</span>
+              </div>
+              <div class="rebirth-ms-list">
+                ${milestoneRowsHtml}
+              </div>
+            </div>
+          ` : ''}
         `;
 
         const btn = prestigeBox.querySelector('#rebirth-action-btn');
@@ -7103,7 +7362,10 @@
           }).join('') + `</div>`;
         }
 
-        const glacierBonusPctText = formatPct((state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE * 100);
+        const glacierTotalMult = CoreEconomy && typeof CoreEconomy.calculateGlacierLevelMultiplier === 'function'
+          ? CoreEconomy.calculateGlacierLevelMultiplier(state.glacierLevel, GLACIER_LEVEL_BONUS_RATE)
+          : (1 + Math.max(0, state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE);
+        const glacierBonusPctText = formatPct((glacierTotalMult - 1) * 100);
         const speciesBreakdown = state.getSpeciesFishPerMinuteBreakdown();
         const speciesChartRowsHtml = speciesBreakdown.map(row => `
           <div class="species-chart-row">
@@ -7622,6 +7884,29 @@
         const sfxPct = Math.round(sound.sfxVolume * 100);
         const ambPct = Math.round(sound.ambientVolume * 100);
 
+        const a11yPrefs = state.accessibility || { reducedMotion: 'system', highContrast: false, largeText: false };
+        const motionModeLabel = a11yPrefs.reducedMotion === 'on'
+          ? '🧘 Always Reduced'
+          : (a11yPrefs.reducedMotion === 'off' ? '✨ Full Motion' : '📱 Follow System');
+        let storageDiagLabel = 'Browser localStorage';
+        try {
+          if (window.AndroidBridge && typeof window.AndroidBridge.getStorageHealth === 'function') {
+            const rawHealth = window.AndroidBridge.getStorageHealth();
+            const parsed = rawHealth ? JSON.parse(rawHealth) : null;
+            storageDiagLabel = parsed && parsed.hasPrimary
+              ? `Native Android (${parsed.backupCount || 0} backups)`
+              : 'Native Android Bridge';
+          }
+        } catch (_) {
+          storageDiagLabel = 'Native Android Bridge';
+        }
+        const activeComfortModes = [
+          prefersReducedMotion() ? 'Reduced Motion' : null,
+          a11yPrefs.highContrast ? 'High Contrast' : null,
+          a11yPrefs.largeText ? 'Larger Text' : null
+        ].filter(Boolean).join(', ') || 'Standard';
+        const viewportDiag = `${Math.round(window.innerWidth || 0)}×${Math.round(window.innerHeight || 0)} @ ${(window.devicePixelRatio || 1).toFixed(1)}x`;
+
         settingsWrap.innerHTML = `
           <div class="settings-card">
             <div class="settings-card-header">🔊 Sound &amp; Volume Controls</div>
@@ -7631,33 +7916,67 @@
                 <div class="settings-label">Sound Engine</div>
                 <div class="settings-desc">Enable or mute all game audio and weather ambience</div>
               </div>
-              <label id="settings-mute-btn" role="button" tabindex="0" data-ios-haptic-label="1" class="toggle-pill-btn ${sound.muted ? 'off' : ''}">
+              <label id="settings-mute-btn" role="button" tabindex="0" aria-pressed="${sound.muted ? 'false' : 'true'}" data-ios-haptic-label="1" class="toggle-pill-btn ${sound.muted ? 'off' : ''}">
                 ${sound.muted ? '🔇 Muted' : '🔊 Active'}
               </label>
             </div>
 
             <div class="settings-slider-group">
               <div class="settings-slider-header">
-                <span>Master Volume</span>
+                <label for="settings-master-slider">Master Volume</label>
                 <span class="settings-slider-val" id="settings-master-val">${masterPct}%</span>
               </div>
-              <input type="range" min="0" max="100" value="${masterPct}" id="settings-master-slider" class="settings-slider" />
+              <input type="range" min="0" max="100" value="${masterPct}" id="settings-master-slider" aria-label="Master Volume" class="settings-slider" />
             </div>
 
             <div class="settings-slider-group">
               <div class="settings-slider-header">
-                <span>Sound Effects Volume</span>
+                <label for="settings-sfx-slider">Sound Effects Volume</label>
                 <span class="settings-slider-val" id="settings-sfx-val">${sfxPct}%</span>
               </div>
-              <input type="range" min="0" max="100" value="${sfxPct}" id="settings-sfx-slider" class="settings-slider" />
+              <input type="range" min="0" max="100" value="${sfxPct}" id="settings-sfx-slider" aria-label="Sound Effects Volume" class="settings-slider" />
             </div>
 
             <div class="settings-slider-group">
               <div class="settings-slider-header">
-                <span>Wind &amp; Snow Ambience</span>
+                <label for="settings-amb-slider">Wind &amp; Snow Ambience</label>
                 <span class="settings-slider-val" id="settings-amb-val">${ambPct}%</span>
               </div>
-              <input type="range" min="0" max="100" value="${ambPct}" id="settings-amb-slider" class="settings-slider" />
+              <input type="range" min="0" max="100" value="${ambPct}" id="settings-amb-slider" aria-label="Wind and Snow Ambience Volume" class="settings-slider" />
+            </div>
+          </div>
+
+          <div class="settings-card" id="settings-accessibility-card">
+            <div class="settings-card-header">♿ Accessibility &amp; Comfort</div>
+
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <div class="settings-label">Reduced Motion</div>
+                <div class="settings-desc">Pause pulsing badges, shimmer, and rapid decorative motion (defaults to your device setting)</div>
+              </div>
+              <label id="settings-a11y-motion-btn" role="button" tabindex="0" aria-label="Reduced Motion mode: ${motionModeLabel}" data-ios-haptic-label="1" class="toggle-pill-btn ${a11yPrefs.reducedMotion === 'off' ? 'off' : ''}">
+                ${motionModeLabel}
+              </label>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <div class="settings-label">High Contrast UI</div>
+                <div class="settings-desc">Boost text contrast, crisp card borders, and bold focus outlines (WCAG AAA targets)</div>
+              </div>
+              <label id="settings-a11y-contrast-btn" role="button" tabindex="0" aria-pressed="${a11yPrefs.highContrast ? 'true' : 'false'}" data-ios-haptic-label="1" class="toggle-pill-btn ${a11yPrefs.highContrast ? '' : 'off'}">
+                ${a11yPrefs.highContrast ? '🌗 High Contrast On' : '🌗 Standard'}
+              </label>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-row-info">
+                <div class="settings-label">Larger Text</div>
+                <div class="settings-desc">Increase UI label &amp; description font sizes with wrap-safe card layouts</div>
+              </div>
+              <label id="settings-a11y-text-btn" role="button" tabindex="0" aria-pressed="${a11yPrefs.largeText ? 'true' : 'false'}" data-ios-haptic-label="1" class="toggle-pill-btn ${a11yPrefs.largeText ? '' : 'off'}">
+                ${a11yPrefs.largeText ? '🔎 Larger Text On' : '🔎 Standard Size'}
+              </label>
             </div>
           </div>
 
@@ -7669,7 +7988,7 @@
                 <div class="settings-label">Vibration Feedback</div>
                 <div class="settings-desc">Tactile haptics on iOS &amp; Android taps &amp; catches (requires active Sound Engine)</div>
               </div>
-              <label id="settings-haptics-btn" role="button" tabindex="0" data-ios-haptic-label="1" class="toggle-pill-btn ${sound.hapticsEnabled ? '' : 'off'}">
+              <label id="settings-haptics-btn" role="button" tabindex="0" aria-pressed="${sound.hapticsEnabled ? 'true' : 'false'}" data-ios-haptic-label="1" class="toggle-pill-btn ${sound.hapticsEnabled ? '' : 'off'}">
                 ${sound.hapticsEnabled ? '📳 On' : '📴 Off'}
               </label>
             </div>
@@ -7687,7 +8006,7 @@
                 <div class="settings-label">Purchase &amp; Boost Toasts</div>
                 <div class="settings-desc">Hide routine purchase &amp; boost banners while always keeping Daily Goal &amp; Weather alerts visible</div>
               </div>
-              <label id="settings-toast-filter-btn" role="button" tabindex="0" data-ios-haptic-label="1" class="toggle-pill-btn ${state.disableRoutineToasts ? 'off' : ''}">
+              <label id="settings-toast-filter-btn" role="button" tabindex="0" aria-pressed="${state.disableRoutineToasts ? 'false' : 'true'}" data-ios-haptic-label="1" class="toggle-pill-btn ${state.disableRoutineToasts ? 'off' : ''}">
                 ${state.disableRoutineToasts ? '🎯 Goals & Weather Only' : '🔔 All Toasts'}
               </label>
             </div>
@@ -7701,7 +8020,7 @@
                 <div class="settings-label">Show All Menu Tabs</div>
                 <div class="settings-desc">Display every tab immediately (visibility only — costs &amp; gameplay unlock rules stay unchanged)</div>
               </div>
-              <label id="settings-show-all-tabs-btn" role="button" tabindex="0" data-ios-haptic-label="1" class="toggle-pill-btn ${state.showAllTabs ? '' : 'off'}">
+              <label id="settings-show-all-tabs-btn" role="button" tabindex="0" aria-pressed="${state.showAllTabs ? 'true' : 'false'}" data-ios-haptic-label="1" class="toggle-pill-btn ${state.showAllTabs ? '' : 'off'}">
                 ${state.showAllTabs ? '👁️ All Tabs Shown' : '🧭 Guided Reveal'}
               </label>
             </div>
@@ -7710,6 +8029,29 @@
               <label id="settings-reset-skipped-milestones-btn" role="button" tabindex="0" data-ios-haptic-label="1" class="settings-test-btn">
                 🔄 Reset Skipped Milestones (${Array.isArray(state.skippedMilestones) ? state.skippedMilestones.length : 0})
               </label>
+            </div>
+          </div>
+
+          <div class="settings-card" id="settings-device-health-card">
+            <div class="settings-card-header">📱 Device &amp; Accessibility Health</div>
+            <div class="settings-desc">Live runtime diagnostics for Android &amp; web QA verification.</div>
+            <div class="a11y-diag-grid">
+              <div class="a11y-diag-chip">
+                <span class="a11y-diag-label">App Build</span>
+                <span class="a11y-diag-val">v${LATEST_FEATURE_RELEASE ? LATEST_FEATURE_RELEASE.version : '2.8.5'} (Schema v${CoreSave ? CoreSave.CURRENT_SAVE_VERSION : 6})</span>
+              </div>
+              <div class="a11y-diag-chip">
+                <span class="a11y-diag-label">Viewport &amp; DPR</span>
+                <span class="a11y-diag-val">${viewportDiag}</span>
+              </div>
+              <div class="a11y-diag-chip">
+                <span class="a11y-diag-label">Comfort Modes</span>
+                <span class="a11y-diag-val">${activeComfortModes}</span>
+              </div>
+              <div class="a11y-diag-chip">
+                <span class="a11y-diag-label">Save Storage</span>
+                <span class="a11y-diag-val">${storageDiagLabel}</span>
+              </div>
             </div>
           </div>
 
@@ -7769,6 +8111,55 @@
         bindSlider('#settings-master-slider', '#settings-master-val', 'masterVolume', true);
         bindSlider('#settings-sfx-slider', '#settings-sfx-val', 'sfxVolume', false);
         bindSlider('#settings-amb-slider', '#settings-amb-val', 'ambientVolume', true);
+
+        const a11yMotionBtn = settingsWrap.querySelector('#settings-a11y-motion-btn');
+        if (a11yMotionBtn) {
+          a11yMotionBtn.addEventListener('click', () => {
+            sound.init();
+            if (!state.accessibility) state.accessibility = { reducedMotion: 'system', highContrast: false, largeText: false };
+            const order = ['system', 'on', 'off'];
+            const idx = order.indexOf(state.accessibility.reducedMotion);
+            state.accessibility.reducedMotion = order[(idx + 1) % order.length];
+            applyAccessibilityPreferences();
+            state.save({ immediate: true });
+            const msg = state.accessibility.reducedMotion === 'on'
+              ? '🧘 Reduced Motion set to Always On.'
+              : (state.accessibility.reducedMotion === 'off' ? '✨ Full Motion enabled.' : '📱 Reduced Motion set to Follow System.');
+            showToast(msg, '♿', { category: 'system' });
+            announceToScreenReader(msg);
+            updateSheetContent();
+          });
+        }
+
+        const a11yContrastBtn = settingsWrap.querySelector('#settings-a11y-contrast-btn');
+        if (a11yContrastBtn) {
+          a11yContrastBtn.addEventListener('click', () => {
+            sound.init();
+            if (!state.accessibility) state.accessibility = { reducedMotion: 'system', highContrast: false, largeText: false };
+            state.accessibility.highContrast = !state.accessibility.highContrast;
+            applyAccessibilityPreferences();
+            state.save({ immediate: true });
+            const msg = state.accessibility.highContrast ? '🌗 High Contrast UI enabled.' : '🌗 Standard contrast restored.';
+            showToast(msg, '♿', { category: 'system' });
+            announceToScreenReader(msg);
+            updateSheetContent();
+          });
+        }
+
+        const a11yTextBtn = settingsWrap.querySelector('#settings-a11y-text-btn');
+        if (a11yTextBtn) {
+          a11yTextBtn.addEventListener('click', () => {
+            sound.init();
+            if (!state.accessibility) state.accessibility = { reducedMotion: 'system', highContrast: false, largeText: false };
+            state.accessibility.largeText = !state.accessibility.largeText;
+            applyAccessibilityPreferences();
+            state.save({ immediate: true });
+            const msg = state.accessibility.largeText ? '🔎 Larger Text mode enabled.' : '🔎 Standard text size restored.';
+            showToast(msg, '♿', { category: 'system' });
+            announceToScreenReader(msg);
+            updateSheetContent();
+          });
+        }
 
         const hapticsBtn = settingsWrap.querySelector('#settings-haptics-btn');
         if (hapticsBtn) {
@@ -7875,11 +8266,17 @@
       state.calculateDPS();
 
       const fishEl = document.getElementById('fish-count');
+      const hudFishText = formatHudFish(displayedFish);
+      const hudFpmText = formatNumber(Math.round(state.dps * 60));
       if (fishEl) {
-        fishEl.textContent = formatHudFish(displayedFish);
+        fishEl.textContent = hudFishText;
         fishEl.classList.toggle('counting-up', fishCountUpGlowTimer > 0);
       }
-      document.getElementById('dps-count').textContent = `+${formatNumber(Math.round(state.dps * 60))}/min`;
+      document.getElementById('dps-count').textContent = `+${hudFpmText}/min`;
+      const fishDisplayBox = document.getElementById('fish-display-box');
+      if (fishDisplayBox) {
+        fishDisplayBox.setAttribute('aria-label', `${hudFishText} fish, plus ${hudFpmText} per minute`);
+      }
 
       const statsLevelEl = document.getElementById('stats-glacier-level');
       if (statsLevelEl) {
@@ -7894,7 +8291,12 @@
         const remEl = document.getElementById('stats-level-remaining');
         if (reqTextEl) reqTextEl.textContent = `${formatNumber(state.levelFish)} / ${formatNumber(req)} XP`;
         if (fillEl) fillEl.style.width = `${pct}%`;
-        if (bonusEl) bonusEl.textContent = `+${formatPct((state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE * 100)}% Production`;
+        if (bonusEl) {
+          const totalGlacierMult = CoreEconomy && typeof CoreEconomy.calculateGlacierLevelMultiplier === 'function'
+            ? CoreEconomy.calculateGlacierLevelMultiplier(state.glacierLevel, GLACIER_LEVEL_BONUS_RATE)
+            : (1 + Math.max(0, state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE);
+          bonusEl.textContent = `+${formatPct((totalGlacierMult - 1) * 100)}% Production`;
+        }
         if (remEl) remEl.textContent = `${pctRounded}% (${formatNumber(remaining)} to next)`;
       }
 
@@ -7908,7 +8310,7 @@
         weatherPill.classList.toggle('weather-blizzard', w.id === 'blizzard');
       }
 
-      document.getElementById('pill-dps').textContent = `${formatNumber(Math.round(state.dps * 60))}/min`;
+      document.getElementById('pill-dps').textContent = `${hudFpmText}/min`;
 
       let affordableCount = 0;
       if (state.getRemainingColonySlots() > 0) {
@@ -7961,7 +8363,10 @@
       if (whatsNewModal && whatsNewModal.style.display === 'flex') {
         const dismissBtn = document.getElementById('whats-new-dismiss-btn');
         if (dismissBtn) dismissBtn.click();
-        else whatsNewModal.style.display = 'none';
+        else {
+          whatsNewModal.style.display = 'none';
+          if (typeof restoreFocusAfterModal === 'function') restoreFocusAfterModal(whatsNewModal);
+        }
         return true;
       }
       const offlineModal = document.getElementById('offline-modal');
@@ -7983,7 +8388,7 @@
       return false;
     };
 
-    // Keyboard accessibility: activate role="button" controls on Enter/Space & dismiss modals on Escape
+    // Keyboard accessibility: modal focus trap, roving tab navigation, Enter/Space buttons & Escape dismiss
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         if (typeof window.handleAndroidBackButton === 'function') {
@@ -7991,7 +8396,49 @@
         }
         return;
       }
-      if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.getAttribute && e.target.getAttribute('role') === 'button') {
+
+      // Keep keyboard Tab focus trapped inside any active modal dialog
+      if (e.key === 'Tab' && activeModalTrapEl) {
+        const focusables = Array.from(activeModalTrapEl.querySelectorAll(
+          'button:not([disabled]), [role="button"]:not([aria-disabled="true"]), input:not([disabled]), [tabindex="0"]'
+        )).filter(el => el && el.style && el.style.display !== 'none');
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
+
+      const role = e.target && e.target.getAttribute ? e.target.getAttribute('role') : null;
+      if (role === 'tab' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'Home' || e.key === 'End')) {
+        const visibleTabEls = Array.from(document.querySelectorAll('.tab-btn'))
+          .filter(btn => !btn.classList.contains('is-locked-tab'));
+        const curIdx = visibleTabEls.indexOf(e.target);
+        if (visibleTabEls.length > 0 && curIdx >= 0) {
+          e.preventDefault();
+          let nextIdx = curIdx;
+          if (e.key === 'ArrowRight') nextIdx = (curIdx + 1) % visibleTabEls.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (curIdx - 1 + visibleTabEls.length) % visibleTabEls.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = visibleTabEls.length - 1;
+          const nextTab = visibleTabEls[nextIdx];
+          if (nextTab) {
+            const tabId = nextTab.getAttribute('data-tab');
+            if (tabId) selectBottomTab(tabId);
+            if (typeof nextTab.focus === 'function') nextTab.focus();
+          }
+        }
+        return;
+      }
+
+      if ((e.key === 'Enter' || e.key === ' ') && (role === 'button' || role === 'tab')) {
         if (e.target.getAttribute('aria-disabled') === 'true') return;
         e.preventDefault();
         e.target.click();
@@ -8008,6 +8455,15 @@
       } catch (e) {
         console.warn('Init load fallback:', e);
       }
+      applyAccessibilityPreferences();
+      try {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+          const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+          if (motionQuery && typeof motionQuery.addEventListener === 'function') {
+            motionQuery.addEventListener('change', () => applyAccessibilityPreferences());
+          }
+        }
+      } catch (_) {}
       syncActiveFishingHoles(state.fishingHolesUnlocked);
       state.syncHotspotHole(false);
       displayedFish = Math.max(0, Number(state.fish) || 0);
@@ -8026,15 +8482,20 @@
           resizeCanvas(true);
           forceRenderFrameNow();
           if (state && state.pendingOfflineFish > 0) {
+            const offlineModal = document.getElementById('offline-modal');
             const claimBtn = document.getElementById('offline-claim-btn');
-            if (claimBtn && typeof claimBtn.focus === 'function') {
+            if (offlineModal && offlineModal.style.display === 'flex' && typeof activateModalFocusTrap === 'function') {
+              activateModalFocusTrap(offlineModal, claimBtn);
+            } else if (claimBtn && typeof claimBtn.focus === 'function') {
               try { claimBtn.focus({ preventScroll: true }); } catch (_) {}
             }
           } else {
             const whatsNewModal = document.getElementById('whats-new-modal');
             if (whatsNewModal && whatsNewModal.style.display === 'flex') {
               const dismissBtn = document.getElementById('whats-new-dismiss-btn');
-              if (dismissBtn && typeof dismissBtn.focus === 'function') {
+              if (typeof activateModalFocusTrap === 'function') {
+                activateModalFocusTrap(whatsNewModal, dismissBtn);
+              } else if (dismissBtn && typeof dismissBtn.focus === 'function') {
                 try { dismissBtn.focus({ preventScroll: true }); } catch (_) {}
               }
             }

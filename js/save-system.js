@@ -20,8 +20,9 @@
 })(typeof globalThis !== 'undefined' ? globalThis : this, function (Economy, DailySystem, Wardrobe, MilestoneEngine) {
   'use strict';
 
-  const CURRENT_SAVE_VERSION = 5;
+  const CURRENT_SAVE_VERSION = 6;
   const STORAGE_KEY = 'PENGUIN_GLACIAL_SAVE';
+  const VALID_REDUCED_MOTION_MODES = ['system', 'on', 'off'];
   const BACKUP_STORAGE_KEY = 'PENGUIN_GLACIAL_SAVE_BACKUP';
   const QUARANTINE_STORAGE_KEY = 'PENGUIN_GLACIAL_SAVE_CORRUPT';
   const MAX_SAVE_BYTES = 512 * 1024;
@@ -169,6 +170,18 @@
         copy.milestoneBarExpanded = false;
       }
       version = 5;
+    }
+
+    // v5 -> v6: add persistent Accessibility preferences (Reduced Motion, High Contrast, Larger Text)
+    if (version < 6) {
+      if (!isPlainObject(copy.accessibility)) {
+        copy.accessibility = {
+          reducedMotion: 'system',
+          highContrast: false,
+          largeText: false
+        };
+      }
+      version = 6;
     }
 
     const futureVersionDetected = originalVersion > CURRENT_SAVE_VERSION;
@@ -510,7 +523,14 @@
         lastSeenFeatureReleaseId: typeof src.lastSeenFeatureReleaseId === 'string'
           ? src.lastSeenFeatureReleaseId.slice(0, 80)
           : '',
-        disableRoutineToasts: Boolean(src.disableRoutineToasts)
+        disableRoutineToasts: Boolean(src.disableRoutineToasts),
+        accessibility: {
+          reducedMotion: (isPlainObject(src.accessibility) && VALID_REDUCED_MOTION_MODES.includes(src.accessibility.reducedMotion))
+            ? src.accessibility.reducedMotion
+            : 'system',
+          highContrast: Boolean(isPlainObject(src.accessibility) && src.accessibility.highContrast),
+          largeText: Boolean(isPlainObject(src.accessibility) && src.accessibility.largeText)
+        }
       },
       migratedFrom: migrated.migratedFrom,
       migrated: migrated.migrated,

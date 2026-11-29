@@ -1,4 +1,4 @@
-# Penguin Glacial Empire (v2.8.0)
+# Penguin Glacial Empire (v2.8.5)
 
 An incremental/idle penguin colony game built with HTML5 Canvas, CSS, modular JavaScript, Progressive Web App (PWA) offline support, and a hardened Android WebView wrapper in Kotlin.
 
@@ -10,9 +10,9 @@ An incremental/idle penguin colony game built with HTML5 Canvas, CSS, modular Ja
 ├── styles/
 │   ├── core.css                # Core game layout, HUD, collapsible Next Milestone bar, 80%-capped sheet & theme styling
 │   ├── splash-cutscene.css     # Animated launch splash screen & Glacial Rebirth cutscene styles
-│   └── game.css                # Glacier tab (Ice Castle, Fishing Holes & Colony Wardrobe), responsive polish
+│   └── game.css                # Glacier tab, Rebirth Milestone Ladder, WCAG AA High Contrast / Larger Text / Reduced Motion styles
 ├── js/
-│   ├── economy.js              # Overflow/NaN-safe economy, +2% Frost Essence, Rebirth Evolution speed, +5% expansion holes, % Coils, Krill DPS taps & sleep-aware 35% offline math
+│   ├── economy.js              # Overflow/NaN-safe economy, Rebirth Milestone Ladder, piecewise Glacier curve + Tier Bonus, +2% Essence & 35% offline math
 │   ├── game-data.js            # Species, traits, Polar Harmony synergy, weather, tech, 40-perk Aurora pool (DPS-scaled Trivial & 1/1 Legendary/Mythic), achievements & lore
 │   ├── wardrobe.js             # 6-Rebirth Glacial Rebirth Frost Essence Colony Wardrobe, Emperor Crown exclusion, per-species mixing & hat vectors
 │   ├── milestone-engine.js     # Deterministic priority-scored Next Milestone compass, permanent/run lifecycles & progressive tab reveal
@@ -20,7 +20,7 @@ An incremental/idle penguin colony game built with HTML5 Canvas, CSS, modular Ja
 │   ├── sky-events.js           # Rare standalone top-20% Shooting Stars (3–4.5m) & Ice Krill Swarms (4–6m)
 │   ├── daily-system.js         # 3:00 AM daily cycle keys, streak tracking, idempotent claims & sanitization
 │   ├── daily-manager.js        # Daily Objectives manager, modal rendering, badge & celebration banners
-│   ├── save-system.js          # Schema v5 migrations, validation, multi-slot recovery & throttled persistence
+│   ├── save-system.js          # Schema v6 migrations (incl. Accessibility preferences), validation, multi-slot recovery & throttled persistence
 │   ├── sound-engine.js         # Procedural Web Audio synthesizer, rate-limited species calls, castle/milestone chimes & winter score
 │   ├── castle-renderer.js      # Procedural Canvas & SVG renderer for the 6-tier Igloo-to-Ice-Castle + 6 palettes
 │   ├── penguin-sprites.js      # Procedural penguin Canvas renderer with Wardrobe hat rendering & cached portraits

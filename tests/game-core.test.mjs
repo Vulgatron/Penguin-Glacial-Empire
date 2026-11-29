@@ -191,6 +191,82 @@ test('Economy: Glacial Rebirth (+2% per Essence, Rebirth Evolution speed), Krill
   assert.equal(bd.hasDiminishingReturns, true);
 });
 
+test('Economy (Update 2.8.5): Rebirth Milestone Ladder, Essence yield scaling, Aurora Attunement, piecewise Glacier curve & Tier Bonus', () => {
+  // Rebirth Milestone Ladder has 9 permanent milestones from R1 to R100
+  assert.equal(Economy.REBIRTH_MILESTONES.length, 9);
+  const fx0 = Economy.getRebirthMilestoneEffects(0);
+  assert.equal(fx0.unlockedCount, 0);
+  assert.equal(fx0.allFishMult, 1);
+  assert.equal(fx0.startAdelies, 1);
+  assert.equal(fx0.startGentoos, 0);
+  assert.equal(fx0.essenceYieldMult, 1);
+  assert.equal(Economy.getNextRebirthMilestone(0).rebirths, 1);
+
+  const fx1 = Economy.getRebirthMilestoneEffects(1);
+  assert.equal(fx1.unlockedCount, 1);
+  assert.equal(fx1.startFish, 750);
+  assert.equal(fx1.startAdelies, 1);
+  assert.ok(Math.abs(fx1.allFishMult - 1.25) < 1e-9);
+
+  const fx2 = Economy.getRebirthMilestoneEffects(2);
+  assert.equal(fx2.unlockedCount, 2);
+  assert.equal(fx2.startAdelies, 3);
+  assert.ok(Math.abs(fx2.levelXpMult - 1.15) < 1e-9);
+
+  const fx3 = Economy.getRebirthMilestoneEffects(3);
+  assert.equal(fx3.unlockedCount, 3);
+  assert.ok(Math.abs(fx3.essenceYieldMult - 1.20) < 1e-9);
+
+  const fx10 = Economy.getRebirthMilestoneEffects(10);
+  assert.equal(fx10.unlockedCount, 6);
+  assert.equal(fx10.auroraCooldownReductionPct, 0.05);
+  // Aurora Attunement (-5%) stacks with Coils Lv 10 (-20%) -> 405s (clamped >= 360s)
+  assert.equal(Economy.calculateAuroraIntervalSec(10, 0), 432);
+  assert.equal(Economy.calculateAuroraIntervalSec(10, 10), 405);
+  assert.ok(Economy.calculateAuroraIntervalSec(50, 100) >= Economy.AURORA_ATTUNED_MIN_INTERVAL_SEC);
+
+  const fx25 = Economy.getRebirthMilestoneEffects(25);
+  assert.equal(fx25.unlockedCount, 7);
+  assert.equal(fx25.startAdelies, 5);
+  assert.equal(fx25.startGentoos, 1);
+
+  const fx100 = Economy.getRebirthMilestoneEffects(100);
+  assert.equal(fx100.unlockedCount, 9);
+  assert.equal(Economy.getNextRebirthMilestone(100), null);
+  assert.ok(fx100.allFishMult >= 2.5);
+  assert.ok(fx100.essenceYieldMult >= 2.0);
+  assert.equal(fx100.rarePerkOddsBonus, 5);
+  assert.equal(fx100.hasEternalCrown, true);
+
+  // Pending Frost Essence honors Rebirth Milestone essenceYieldMult
+  assert.equal(Economy.calculatePendingPrestigeShards(150_000 * 1000, 0), 10);
+  assert.ok(
+    Economy.calculatePendingPrestigeShards(150_000 * 1000, 100) > Economy.calculatePendingPrestigeShards(150_000 * 1000, 0),
+    'R100 Essence yield multiplier should increase pending shards'
+  );
+
+  // Piecewise Glacier Level curve preserves L1-L40 identically, then smooths to 1.22x (L41-L80) and 1.15x (L81+)
+  assert.equal(Economy.calculateLevelRequirement(1), Math.floor(150 * Math.pow(1.32, 1)));
+  assert.equal(Economy.calculateLevelRequirement(40), Math.floor(150 * Math.pow(1.32, 40)));
+  const req40 = Economy.calculateLevelRequirement(40);
+  const req41 = Economy.calculateLevelRequirement(41);
+  const ratio41 = req41 / req40;
+  assert.ok(ratio41 > 1.21 && ratio41 < 1.23, `Expected L40->L41 ratio ~1.22, got ${ratio41}`);
+  const req80 = Economy.calculateLevelRequirement(80);
+  const req81 = Economy.calculateLevelRequirement(81);
+  const ratio81 = req81 / req80;
+  assert.ok(ratio81 > 1.14 && ratio81 < 1.16, `Expected L80->L81 ratio ~1.15, got ${ratio81}`);
+  assert.equal(Number.isFinite(Economy.calculateLevelRequirement(500)), true);
+
+  // Glacier Tier Bonus (+15% compounding every 25 levels)
+  assert.equal(Economy.calculateGlacierTierBonusMultiplier(24), 1);
+  assert.ok(Math.abs(Economy.calculateGlacierTierBonusMultiplier(25) - 1.15) < 1e-9);
+  assert.ok(Math.abs(Economy.calculateGlacierTierBonusMultiplier(50) - Math.pow(1.15, 2)) < 1e-9);
+  assert.ok(Math.abs(Economy.calculateGlacierTierBonusMultiplier(100) - Math.pow(1.15, 4)) < 1e-9);
+  const mult25 = Economy.calculateGlacierLevelMultiplier(25, 0.05);
+  assert.ok(Math.abs(mult25 - (1 + 24 * 0.05) * 1.15) < 1e-9);
+});
+
 test('Economy: Igloo-to-Ice-Castle tiers, color palettes, purchasable fishing holes, and safe frame timing', () => {
   assert.equal(Economy.MAX_IGLOO_TIER, 5);
   assert.equal(Economy.IGLOO_TIERS.length, 6);
@@ -514,7 +590,7 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   assert.equal(futureSave.data.iglooTheme, 'royal_amethyst');
   assert.equal(futureSave.data.fishingHolesUnlocked, 5);
 
-  // v2 -> v5 migration defaults & sanitization of invalid castle/fishing-hole/wardrobe/milestone values
+  // v2 -> v6 migration defaults & sanitization of invalid castle/fishing-hole/wardrobe/milestone/a11y values
   const migratedV2 = SaveSystem.sanitizeSaveData({
     saveVersion: 2,
     fish: 900,
@@ -525,7 +601,7 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   }, {}, now);
   assert.equal(migratedV2.migrated, true);
   assert.equal(migratedV2.migratedFrom, 2);
-  assert.equal(migratedV2.data.saveVersion, 5);
+  assert.equal(migratedV2.data.saveVersion, 6);
   assert.equal(migratedV2.data.iglooTier, 0);
   assert.equal(migratedV2.data.iglooTheme, 'glacier');
   assert.deepEqual(migratedV2.data.unlockedIglooThemes, ['glacier']);
@@ -540,8 +616,9 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   assert.ok(migratedV2.data.unlockedTabs.includes('daily'));
   assert.ok(migratedV2.data.unlockedTabs.includes('log'));
   assert.equal(migratedV2.data.showAllTabs, false);
+  assert.deepEqual(migratedV2.data.accessibility, { reducedMotion: 'system', highContrast: false, largeText: false });
 
-  // v3 -> v5 migration preserves v3 castle/holes and initializes wardrobe + milestones cleanly
+  // v3 -> v6 migration preserves v3 castle/holes and initializes wardrobe + milestones cleanly
   const clampedV3 = SaveSystem.sanitizeSaveData({
     saveVersion: 3,
     fish: 900,
@@ -553,14 +630,14 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   }, {}, now);
   assert.equal(clampedV3.migrated, true);
   assert.equal(clampedV3.migratedFrom, 3);
-  assert.equal(clampedV3.data.saveVersion, 5);
+  assert.equal(clampedV3.data.saveVersion, 6);
   assert.equal(clampedV3.data.iglooTier, 5);
   assert.equal(clampedV3.data.iglooTheme, 'glacier'); // midnight_obsidian not unlocked
   assert.deepEqual(clampedV3.data.unlockedIglooThemes, ['glacier']);
   assert.equal(clampedV3.data.fishingHolesUnlocked, 6);
   assert.ok(clampedV3.data.unlockedTabs.includes('glacier'));
 
-  // v4 -> v5 migration strips locked/invalid hats, preserves per-species mix, and derives v5 milestone/tab fields
+  // v4 -> v6 migration strips locked/invalid hats, preserves per-species mix, and derives milestone/tab/a11y fields
   const sanitizedV4 = SaveSystem.sanitizeSaveData({
     saveVersion: 4,
     fish: 1500,
@@ -574,7 +651,7 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   }, {}, now);
   assert.equal(sanitizedV4.migrated, true);
   assert.equal(sanitizedV4.migratedFrom, 4);
-  assert.equal(sanitizedV4.data.saveVersion, 5);
+  assert.equal(sanitizedV4.data.saveVersion, 6);
   assert.deepEqual(sanitizedV4.data.unlockedHats, ['none', 'scarf', 'star_crown']);
   assert.equal(sanitizedV4.data.equippedHat, 'none');
   assert.equal(sanitizedV4.data.speciesHats.adelie, 'scarf');
@@ -584,8 +661,8 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
   assert.equal(sanitizedV4.data.bestSkyCombo, 5);
   assert.equal(sanitizedV4.data.paradesWitnessed, 4);
 
-  // Native v5 save preserves valid permanent/run milestones, clamps legacy Legendary/Mythic perk stacks to 1
-  const nativeV5 = SaveSystem.sanitizeSaveData({
+  // v5 -> v6 migration preserves milestones, clamps Legendary/Mythic perk stacks to 1, and adds default accessibility prefs
+  const migratedV5 = SaveSystem.sanitizeSaveData({
     saveVersion: 5,
     fish: 250,
     lifetimeFish: 500,
@@ -603,18 +680,41 @@ test('SaveSystem: migrates legacy v0 saves, sanitizes corrupt values/NaN/prototy
     milestoneBarExpanded: true,
     penguins: { adelie: { count: 5, level: 1, nextTrait: 'optimistic', traitCounts: { optimistic: 5 } } }
   }, {}, now);
-  assert.equal(nativeV5.migrated, false);
-  assert.equal(nativeV5.data.saveVersion, 5);
-  assert.equal(nativeV5.data.collectedPerks.find(p => p.id === 'c_sharp').count, 5);
-  assert.equal(nativeV5.data.collectedPerks.find(p => p.id === 'l_midas').count, 1);
-  assert.equal(nativeV5.data.collectedPerks.find(p => p.id === 'm_eternal').count, 1);
-  assert.ok(nativeV5.repairs.includes('clamped_perk_l_midas'));
-  assert.ok(nativeV5.repairs.includes('clamped_perk_m_eternal'));
-  assert.ok(nativeV5.data.completedPermanentMilestones.includes('recruit_5_adelie'));
-  assert.equal(nativeV5.data.completedPermanentMilestones.includes('castle_tier_1'), false);
-  assert.deepEqual(nativeV5.data.skippedMilestones, ['catch_sky_or_parade']);
-  assert.equal(nativeV5.data.showAllTabs, true);
-  assert.equal(nativeV5.data.milestoneBarExpanded, true);
+  assert.equal(migratedV5.migrated, true);
+  assert.equal(migratedV5.migratedFrom, 5);
+  assert.equal(migratedV5.data.saveVersion, 6);
+  assert.equal(migratedV5.data.collectedPerks.find(p => p.id === 'c_sharp').count, 5);
+  assert.equal(migratedV5.data.collectedPerks.find(p => p.id === 'l_midas').count, 1);
+  assert.equal(migratedV5.data.collectedPerks.find(p => p.id === 'm_eternal').count, 1);
+  assert.ok(migratedV5.repairs.includes('clamped_perk_l_midas'));
+  assert.ok(migratedV5.repairs.includes('clamped_perk_m_eternal'));
+  assert.ok(migratedV5.data.completedPermanentMilestones.includes('recruit_5_adelie'));
+  assert.equal(migratedV5.data.completedPermanentMilestones.includes('castle_tier_1'), false);
+  assert.deepEqual(migratedV5.data.skippedMilestones, ['catch_sky_or_parade']);
+  assert.equal(migratedV5.data.showAllTabs, true);
+  assert.equal(migratedV5.data.milestoneBarExpanded, true);
+  assert.deepEqual(migratedV5.data.accessibility, { reducedMotion: 'system', highContrast: false, largeText: false });
+
+  // Native v6 save preserves valid accessibility preferences & sanitizes invalid enum values
+  const nativeV6 = SaveSystem.sanitizeSaveData({
+    saveVersion: 6,
+    fish: 800,
+    accessibility: { reducedMotion: 'on', highContrast: true, largeText: true },
+    penguins: { adelie: { count: 2, level: 1, nextTrait: 'optimistic', traitCounts: { optimistic: 2 } } }
+  }, {}, now);
+  assert.equal(nativeV6.migrated, false);
+  assert.equal(nativeV6.data.saveVersion, 6);
+  assert.deepEqual(nativeV6.data.accessibility, { reducedMotion: 'on', highContrast: true, largeText: true });
+
+  const invalidA11yV6 = SaveSystem.sanitizeSaveData({
+    saveVersion: 6,
+    fish: 800,
+    accessibility: { reducedMotion: 'turbo', highContrast: 'yes', largeText: 0 },
+    penguins: { adelie: { count: 2, level: 1, nextTrait: 'optimistic', traitCounts: { optimistic: 2 } } }
+  }, {}, now);
+  assert.equal(invalidA11yV6.data.accessibility.reducedMotion, 'system');
+  assert.equal(invalidA11yV6.data.accessibility.highContrast, true);
+  assert.equal(invalidA11yV6.data.accessibility.largeText, false);
 });
 
 test('Wardrobe: Ultra-Prestige Frost Essence catalog, 4s tap-again safety guard, per-species sanitization, and vector drawing', () => {
@@ -777,7 +877,7 @@ test('GameData & SceneRenderer & DailyManager: 40-perk pool, DPS-scaled Trivial 
   }
 
   assert.equal(GameData.ACHIEVEMENTS_LIST.length, 22);
-  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.0');
+  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.5');
   assert.equal(typeof DailyManager.DailyObjectivesManager, 'function');
   const sky = SceneRenderer.getCurrentSkyAtmosphere(-15);
   assert.match(sky.top, /^rgb\(/);
@@ -1075,40 +1175,51 @@ test('Pacing & Time-State Simulator: early-to-Rebirth profiles, Colony Cap integ
     assert.ok(timeline.castle1Min <= timeline.rebirth1Min, `${profile}: Castle Tier 1 should precede Rebirth`);
   }
 
-  // Multi-day mostly-idle simulation with real 40-perk weighted RNG, Daily Streak & Sleep-aware offline DPS
+  // Multi-day mostly-idle simulation with real 40-perk weighted RNG, Rebirth Milestones, Daily Streak & Sleep-aware offline DPS
   const idleZeroReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 0, seed: 2807 });
   const idleTwoReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 2, seed: 2807 });
   const idleThreeReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 3, seed: 2807 });
+  const idleFiveReb = runMultiDayFrostedCitadelSimulation({ targetRebirthsBeforePush: 5, seed: 2807 });
   assert.equal(idleZeroReb.transientLeakDetected, false);
   assert.equal(idleTwoReb.transientLeakDetected, false);
   assert.equal(idleThreeReb.transientLeakDetected, false);
+  assert.equal(idleFiveReb.transientLeakDetected, false);
   assert.ok(
-    idleZeroReb.frostedCitadelHours >= 48 && idleZeroReb.frostedCitadelHours <= 125,
-    `Expected 0-rebirth mostly-idle Frosted Citadel in 48–125h, got ${idleZeroReb.frostedCitadelHours}h`
+    idleZeroReb.frostedCitadelHours >= 40 && idleZeroReb.frostedCitadelHours <= 105,
+    `Expected 0-rebirth mostly-idle Frosted Citadel in 40–105h, got ${idleZeroReb.frostedCitadelHours}h`
   );
   assert.ok(
-    idleTwoReb.frostedCitadelHours >= 60 && idleTwoReb.frostedCitadelHours <= 130,
-    `Expected 2-rebirth mostly-idle Frosted Citadel in 60–130h, got ${idleTwoReb.frostedCitadelHours}h`
+    idleTwoReb.frostedCitadelHours >= 40 && idleTwoReb.frostedCitadelHours <= 90,
+    `Expected 2-rebirth mostly-idle Frosted Citadel in 40–90h, got ${idleTwoReb.frostedCitadelHours}h`
   );
   assert.ok(
-    idleThreeReb.frostedCitadelHours >= 72 && idleThreeReb.frostedCitadelHours <= 140,
-    `Expected 3-rebirth mostly-idle Frosted Citadel in 72–140h, got ${idleThreeReb.frostedCitadelHours}h`
+    idleThreeReb.frostedCitadelHours >= 40 && idleThreeReb.frostedCitadelHours <= 90,
+    `Expected 3-rebirth mostly-idle Frosted Citadel in 40–90h, got ${idleThreeReb.frostedCitadelHours}h`
   );
-  assert.ok(idleThreeReb.finalDps > idleZeroReb.finalDps, '3-Rebirth colony should finish with higher persistent DPS than 0-Rebirth');
+  assert.ok(
+    idleFiveReb.frostedCitadelHours >= 45 && idleFiveReb.frostedCitadelHours <= 96,
+    `Expected 5-rebirth mostly-idle Frosted Citadel in 45–96h (improved from 136h!), got ${idleFiveReb.frostedCitadelHours}h`
+  );
+  assert.ok(idleThreeReb.finalDps > idleZeroReb.finalDps * 1.4, '3-Rebirth colony should finish with significantly higher persistent DPS');
+  assert.ok(idleFiveReb.finalDps > idleZeroReb.finalDps * 2.5, '5-Rebirth colony should finish with >2.5x persistent DPS');
   assert.equal(idleThreeReb.rebirthSpeedBonusPct, 2, '3 Rebirths should unlock +2% permanent Rebirth Evolution speed');
   assert.ok(idleThreeReb.auroraCoilsLevel > 0 && idleThreeReb.auroraCoilsLevel <= 10, 'Reworked Coils should be purchased up to Lv 10');
   assert.equal(idleThreeReb.polarHarmonyActive, true, 'All 5 species Polar Harmony synergy should activate');
 
-  // Late-game stress test across 10, 25, 50, and 100 Rebirths
-  const stress = runLateGameRebirthStressTest([10, 25, 50, 100]);
-  assert.equal(stress.length, 4);
+  // Late-game stress test across 10, 25, 50, 100, and 150 Rebirths (Glacier L100+ & Castle Tiers 4-5)
+  const stress = runLateGameRebirthStressTest([10, 25, 50, 100, 150]);
+  assert.equal(stress.length, 5);
   for (let i = 0; i < stress.length; i++) {
     assert.equal(stress[i].allFinite, true, `Overflow/NaN detected at ${stress[i].rebirths} Rebirths`);
     assert.ok(stress[i].auroraCoilsLevel <= 10, `Coils exceeded Lv 10 cap at ${stress[i].rebirths} Rebirths`);
-    assert.ok(stress[i].firstEssenceMin !== null && stress[i].firstEssenceMin <= 5, `Recovery too slow at ${stress[i].rebirths} Rebirths`);
+    assert.ok(stress[i].auroraIntervalSec >= Economy.AURORA_ATTUNED_MIN_INTERVAL_SEC, 'Aurora interval respected attunement floor');
+    assert.ok(stress[i].firstEssenceMin !== null && stress[i].firstEssenceMin <= 3, `Recovery too slow at ${stress[i].rebirths} Rebirths`);
+    assert.ok(stress[i].glacierLevelAfter30m >= 95, `Expected smooth piecewise Glacier progression >= L95 at ${stress[i].rebirths}R, got L${stress[i].glacierLevelAfter30m}`);
+    assert.ok(stress[i].estTier4OfflineHours < 24 && stress[i].estTier5OfflineHours < 48, `Expected Castle Tiers 4-5 reachable at ${stress[i].rebirths}R`);
     if (i > 0) {
       assert.ok(stress[i].persistentDps > stress[i - 1].persistentDps, 'Late-game DPS should grow monotonically across Rebirth tiers');
       assert.ok(stress[i].rebirthSpeedBonusPct > stress[i - 1].rebirthSpeedBonusPct, 'Rebirth Evolution speed should climb cleanly');
+      assert.ok(stress[i].glacierLevelAfter30m > stress[i - 1].glacierLevelAfter30m, 'Glacier Level should advance smoothly past L100-L145+');
     }
   }
 });
@@ -1382,10 +1493,11 @@ test('Integration invariants: viewport zoom policy, modular CSS, offline PWA cac
     assert.match(sw, new RegExp(`'\\.\\/js\\/${scriptName.replace('.', '\\.')}'`), `Missing SW precache entry: ${scriptName}`);
   }
   assert.doesNotMatch(html, /<style>/i, 'Inline <style> block should be fully extracted into styles/*.css');
-  assert.ok(html.split('\n').length < 8500, 'index.html should remain compact after modular JS extraction');
+  assert.ok(html.split('\n').length < 8800, 'index.html should remain compact after modular JS extraction');
 
   // 80% vertical menu cap, top-HUD interactivity, and Next Milestone mobile layout protection CSS invariants
   const coreCss = fs.readFileSync(path.join(ROOT, 'styles/core.css'), 'utf8');
+  const gameCss = fs.readFileSync(path.join(ROOT, 'styles/game.css'), 'utf8');
   assert.match(coreCss, /#top-bar\s*\{[\s\S]*?z-index:\s*48;/);
   assert.match(coreCss, /#bottom-sheet\.expanded\s*\{[\s\S]*?height:\s*80dvh;[\s\S]*?max-height:\s*80dvh;[\s\S]*?z-index:\s*35;/);
   assert.match(coreCss, /@media\s*\(max-height:\s*540px\)/);
@@ -1397,15 +1509,29 @@ test('Integration invariants: viewport zoom policy, modular CSS, offline PWA cac
   assert.match(html, /calculatePersistentOfflineDPS/);
   assert.match(html, /decayTransientTimers/);
 
-  // Version 2.8.0 consistency across HTML, GameData, Service Worker, Android Gradle, and README
+  // Update 2.8.5 Accessibility & WCAG AA invariants (48dp targets, live announcer, focus trap, comfort modes)
+  assert.match(html, /id="sr-announcer"[^>]*aria-live="polite"/);
+  assert.match(html, /function applyAccessibilityPreferences\(\)/);
+  assert.match(html, /function activateModalFocusTrap\(/);
+  assert.match(html, /id="settings-a11y-motion-btn"/);
+  assert.match(html, /id="settings-a11y-contrast-btn"/);
+  assert.match(html, /id="settings-a11y-text-btn"/);
+  assert.match(html, /id="settings-device-health-card"/);
+  assert.match(gameCss, /html\.a11y-high-contrast/);
+  assert.match(gameCss, /html\.a11y-large-text/);
+  assert.match(gameCss, /html\.a11y-reduced-motion/);
+  assert.match(gameCss, /min-height:\s*48px/);
+  assert.match(gameCss, /\.rebirth-milestones-card/);
+
+  // Version 2.8.5 consistency across HTML, GameData, Service Worker, Android Gradle, and README
   const gradleKts = fs.readFileSync(path.join(ROOT, 'app/build.gradle.kts'), 'utf8');
   const readmeMd = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.match(html, /id="splash-version-label"[^>]*>v2\.8\.0</);
-  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.0');
-  assert.match(sw, /penguin-glacial-empire-v280/);
-  assert.match(gradleKts, /versionName\s*=\s*"2\.8\.0"/);
-  assert.match(gradleKts, /versionCode\s*=\s*20/);
-  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.8\.0\)/);
+  assert.match(html, /id="splash-version-label"[^>]*>v2\.8\.5</);
+  assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.5');
+  assert.match(sw, /penguin-glacial-empire-v285/);
+  assert.match(gradleKts, /versionName\s*=\s*"2\.8\.5"/);
+  assert.match(gradleKts, /versionCode\s*=\s*21/);
+  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.8\.5\)/);
   assert.doesNotMatch(html, /FORCED PENALTY/);
   assert.doesNotMatch(html, /executeWorstChoicePenalty/);
   assert.match(html, /function executeRandomAutoPick\(\)/);
@@ -1626,11 +1752,11 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
       removeItem(k) { this._m.delete(k); }
     },
     navigator: { userAgent: 'Android', platform: 'Linux', maxTouchPoints: 5 },
-    matchMedia: () => ({ matches: false }),
+    matchMedia: () => ({ matches: false, addEventListener: noop }),
     document: {
       readyState: 'complete',
       hidden: false,
-      documentElement: { clientWidth: 390, clientHeight: 800 },
+      documentElement: makeEl('html'),
       body: makeEl('body'),
       getElementById: getEl,
       querySelector: () => makeEl(),
@@ -1674,9 +1800,9 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(inlineScript, ctx, { filename: 'index.html' });
 
-  // Splash started and updates version to v2.8.0
+  // Splash started and updates version to v2.8.5
   assert.equal(rafs.length >= 2, true, 'Expected splash and gameLoop rAF callbacks');
-  assert.equal(getEl('splash-version-label').textContent, 'v2.8.0');
+  assert.equal(getEl('splash-version-label').textContent, 'v2.8.5');
 
   // Complete splash screen
   const splashRaf = rafs[0];
@@ -1983,4 +2109,53 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.match(v28Checks.glacier28Html, /Construction Blueprint/);
   assert.match(v28Checks.glacier28Html, /25% Ice Quarry/);
   assert.match(v28Checks.glacier28Html, /\+15% Catch/);
+
+  // Update 2.8.5 runtime checks: Rebirth Milestone Ladder UI, head-start on Rebirth, Accessibility toggles & Device Health card
+  const v285Checks = vm.runInContext(`
+    state.totalRebirths = 0;
+    state.runFish = 1_500_000;
+    const rb1Res = executeGlacialRebirthReset(state.getPendingPrestigeShards());
+    const startFishAfterR1 = state.fish;
+    const startAdeliesAfterR1 = state.penguins.adelie.count;
+
+    state.currentTab = 'prestige';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const rebirthHtml = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    state.accessibility = { reducedMotion: 'on', highContrast: true, largeText: true };
+    applyAccessibilityPreferences();
+    const rootClasses = {
+      motion: document.documentElement.classList.contains('a11y-reduced-motion'),
+      contrast: document.documentElement.classList.contains('a11y-high-contrast'),
+      largeText: document.documentElement.classList.contains('a11y-large-text')
+    };
+
+    state.currentTab = 'settings';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const settingsHtml = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    ({
+      unlockedMilestoneId: rb1Res.unlockedMilestone ? rb1Res.unlockedMilestone.id : null,
+      startFishAfterR1,
+      startAdeliesAfterR1,
+      rebirthHtml,
+      rootClasses,
+      settingsHtml
+    });
+  `, ctx);
+  assert.equal(v285Checks.unlockedMilestoneId, 'rb_glacial_memory');
+  assert.equal(v285Checks.startFishAfterR1, 750);
+  assert.equal(v285Checks.startAdeliesAfterR1, 1);
+  assert.match(v285Checks.rebirthHtml, /Rebirth Milestone Ladder/);
+  assert.match(v285Checks.rebirthHtml, /Glacial Memory/);
+  assert.match(v285Checks.rebirthHtml, /Eternal Polar Empire/);
+  assert.doesNotMatch(v285Checks.rebirthHtml, /undefined/);
+  assert.equal(v285Checks.rootClasses.motion, true);
+  assert.equal(v285Checks.rootClasses.contrast, true);
+  assert.equal(v285Checks.rootClasses.largeText, true);
+  assert.match(v285Checks.settingsHtml, /Accessibility &amp; Comfort/);
+  assert.match(v285Checks.settingsHtml, /Device &amp; Accessibility Health/);
+  assert.match(v285Checks.settingsHtml, /Schema v6/);
 });

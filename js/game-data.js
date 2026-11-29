@@ -217,30 +217,30 @@
   // Ordered newest-first; contains only the current update notice so launch alerts stay focused
   const APP_FEATURE_RELEASES = [
     {
-      id: '2026-11-update-v280',
-      version: '2.8.0',
-      title: 'Update 2.8.0 — The Great Rebalancing',
-      subtitle: 'Stronger Glacial Rebirths, reworked Aurora Resonance Coils & Bioluminescent Krill, +5% expansion Fishing Hole yield, DPS-scaled Trivial Perks, Polar Harmony synergy, and relaxing Aurora picks!',
+      id: '2026-11-update-v285',
+      version: '2.8.5',
+      title: 'Update 2.8.5 — Road to 10/10',
+      subtitle: 'Permanent Glacial Rebirth Milestone Ladder, smoother late-game Glacier Level progression, full WCAG AA & TalkBack accessibility upgrades, and hardened Android verification!',
       features: [
         {
           icon: '💎',
-          title: 'Glacial Rebirth Evolution & +2% Frost Essence',
-          desc: 'Frost Essence now grants +2% permanent fish production each (up from +1.25%), plus every 3 Glacial Rebirths permanently grants +2% colony collection speed!'
+          title: 'Permanent Rebirth Milestone Ladder (R1–R100)',
+          desc: 'Every Rebirth unlocks lasting acceleration: Head-Start Fish Caches & +25% Mastery at R1, starter Adélies & Glacier XP at R2, +20% Essence Yield at R3, Aurora Attunement at R10, Apex starters at R25, and Sovereign perk odds at R50!'
         },
         {
-          icon: '🔬',
-          title: 'Glacier Tech Rework & Live Impact Readouts',
-          desc: 'Aurora Resonance Coils now cut Aurora cooldown by -2% per tier (up to -20% at Tier 10), Bioluminescent Krill adds +0.5% colony DPS per tap per tier, and all Tech cards show live payoff!'
+          icon: '🏔️',
+          title: 'Smoother Late-Game Glacier Curve & Tier Bonuses',
+          desc: 'Levels 1–40 stay unchanged while Levels 41–80 (1.22x) and 81+ (1.15x) climb smoothly past L100+, boosted by a compounding +15% Glacier Tier Bonus every 25 levels.'
         },
         {
-          icon: '✨',
-          title: 'DPS-Scaled Trivial Perks & Relaxing Aurora Picker',
-          desc: 'All 5 Trivial Aurora Perks now scale with your colony DPS (5s–15s fish bursts), the 10s picker pauses while backgrounded, and timeouts auto-pick a fair random card instead of the worst.'
+          icon: '♿',
+          title: 'WCAG AA Contrast, TalkBack ARIA & Comfort Toggles',
+          desc: 'Upgraded 48dp touch targets, AAA-ready High Contrast mode, Reduced Motion, Larger Text scaling, modal focus trapping, and clean TalkBack live announcements in Settings.'
         },
         {
-          icon: '🌈',
-          title: 'Polar Harmony, +5% Expansion Holes & Transparency',
-          desc: 'Recruiting all 5 species activates Polar Harmony (+10% Fish & +5% Dive Speed), Holes 4–6 each add +5% catch yield, Castles track 25%/50%/75% blueprints, Daily streaks scale smoothly (2%/1%/0.5%), and offline modals show a full breakdown.'
+          icon: '🛡️',
+          title: 'Hardened Android Lifecycle & Device Health Diagnostics',
+          desc: 'Native Predictive Back support, lean zero-warning startup, expanded Android Robolectric lifecycle tests, and a new Device & Accessibility Health readout in Settings.'
         }
       ]
     }

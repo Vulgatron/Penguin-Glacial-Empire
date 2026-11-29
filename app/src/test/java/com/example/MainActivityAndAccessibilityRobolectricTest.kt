@@ -84,7 +84,7 @@ class MainActivityAndAccessibilityRobolectricTest {
   }
 
   @Test
-  fun buildVersionMetadataMatchesUpdate285Release() {
+  fun buildVersionMetadataMatchesUpdate286Release() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
       context.packageManager.getPackageInfo(
@@ -96,8 +96,8 @@ class MainActivityAndAccessibilityRobolectricTest {
       context.packageManager.getPackageInfo(context.packageName, 0)
     }
 
-    assertEquals("2.8.5", pkgInfo.versionName)
-    assertEquals(21L, pkgInfo.longVersionCode)
+    assertEquals("2.8.6", pkgInfo.versionName)
+    assertEquals(22L, pkgInfo.longVersionCode)
   }
 
   @Test

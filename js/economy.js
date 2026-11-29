@@ -55,63 +55,63 @@
       id: 'rb_glacial_memory',
       icon: '🧠',
       name: 'Glacial Memory',
-      summary: '+25% All-Fish Mastery & Head-Start Fish Cache every run'
+      summary: 'Permanent All-Fish Mastery & Head-Start Fish Cache every run'
     },
     {
       rebirths: 2,
       id: 'rb_veteran_expedition',
       icon: '🐧',
       name: 'Veteran Expedition',
-      summary: 'Start every run with 3 Adélies, +15% All-Fish & +15% Glacier XP'
+      summary: 'Start every run with 3 Adélies, boosted colony output & faster Glacier XP'
     },
     {
       rebirths: 3,
       id: 'rb_polar_momentum',
       icon: '⚡',
       name: 'Polar Momentum',
-      summary: '+20% Frost Essence Yield on Rebirths & first +2% Speed step'
+      summary: 'Richer Frost Essence yield on Rebirths & first Rebirth Evolution speed tier'
     },
     {
       rebirths: 5,
       id: 'rb_ice_shelf_expansion',
       icon: '🕳️',
       name: 'Ice Shelf Expansion',
-      summary: 'Unlocks Fishing Holes 4–6, +20% Catch Yield & +20% Glacier XP'
+      summary: 'Unlocks Fishing Holes 4–6, stronger catch hauls & faster Glacier XP'
     },
     {
       rebirths: 6,
       id: 'rb_royal_wardrobe',
       icon: '🎩',
       name: 'Royal Wardrobe',
-      summary: 'Unlocks Colony Wardrobe & +15% Frost Essence Yield'
+      summary: 'Unlocks Colony Wardrobe & richer Frost Essence yield'
     },
     {
       rebirths: 10,
       id: 'rb_aurora_attunement',
       icon: '✨',
       name: 'Aurora Attunement',
-      summary: '-5% permanent Aurora Cooldown & +25% Frost Essence Yield'
+      summary: 'Shorter Aurora Blessing cooldown & stronger Frost Essence yield'
     },
     {
       rebirths: 25,
       id: 'rb_apex_glacier',
       icon: '🏔️',
       name: 'Apex Glacier',
-      summary: 'Start runs with 5 Adélies + 1 Gentoo & +35% All-Fish Mastery'
+      summary: 'Start runs with 5 Adélies + 1 Gentoo & major All-Fish Mastery'
     },
     {
       rebirths: 50,
       id: 'rb_sovereign_pole',
       icon: '👑',
       name: 'Sovereign of the Pole',
-      summary: '+50% Frost Essence Yield & +5% Legendary/Mythic Aurora Perk Odds'
+      summary: 'Massive Frost Essence yield & higher Legendary/Mythic Aurora Perk odds'
     },
     {
       rebirths: 100,
       id: 'rb_eternal_empire',
       icon: '🌌',
       name: 'Eternal Polar Empire',
-      summary: '+50% All-Fish Mastery Capstone & Eternal Crown Emblem'
+      summary: 'Capstone All-Fish Mastery & Eternal Crown Emblem'
     }
   ];
 
@@ -334,9 +334,9 @@
     { id: 1, name: 'West Starter Hole', desc: 'Shallow glacier cove near the western ridge', slots: 10, xRatio: 0.22, yRatio: 0.73, radiusX: 44, radiusY: 20, rippleOffset: 0.0, cost: 0, starter: true },
     { id: 2, name: 'Center Starter Hole', desc: 'Main colony plunge basin right below the igloo', slots: 10, xRatio: 0.50, yRatio: 0.81, radiusX: 50, radiusY: 22, rippleOffset: 1.2, cost: 0, starter: true },
     { id: 3, name: 'East Starter Hole', desc: 'Sheltered drift channel along the eastern shelf', slots: 10, xRatio: 0.78, yRatio: 0.74, radiusX: 44, radiusY: 20, rippleOffset: 2.4, cost: 0, starter: true },
-    { id: 4, name: 'Western Shelf Basin', desc: 'Carved outer ice basin (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.16, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 0.6, cost: 150000, starter: false },
-    { id: 5, name: 'Eastern Shelf Basin', desc: 'Deep twilight fishing pool (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.84, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 1.8, cost: 2500000, starter: false },
-    { id: 6, name: 'Deep Abyssal Rift', desc: 'Central thermal fissure (+5% colony catch yield & +10 slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.50, yRatio: 0.67, radiusX: 44, radiusY: 19, rippleOffset: 3.0, cost: 50000000, starter: false }
+    { id: 4, name: 'Western Shelf Basin', desc: 'Carved outer ice basin (+10 diving slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.16, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 0.6, cost: 150000, starter: false },
+    { id: 5, name: 'Eastern Shelf Basin', desc: 'Deep twilight fishing pool (+10 diving slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.84, yRatio: 0.59, radiusX: 40, radiusY: 18, rippleOffset: 1.8, cost: 2500000, starter: false },
+    { id: 6, name: 'Deep Abyssal Rift', desc: 'Central thermal fissure (+10 diving slots; Unlocks at 5 Rebirths)', slots: 10, xRatio: 0.50, yRatio: 0.67, radiusX: 44, radiusY: 19, rippleOffset: 3.0, cost: 50000000, starter: false }
   ];
 
   function sanitizeFiniteNumber(value, fallback = 0, min = 0, max = MAX_SAFE_RESOURCE) {

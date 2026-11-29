@@ -161,7 +161,7 @@
       if (!Array.isArray(copy.unlockedTabs)) {
         copy.unlockedTabs = MilestoneEngine && typeof MilestoneEngine.evaluateUnlockedTabs === 'function'
           ? MilestoneEngine.evaluateUnlockedTabs(copy)
-          : ['penguins', 'stats', 'settings'];
+          : ['penguins', 'lore', 'stats', 'settings'];
       }
       if (typeof copy.showAllTabs !== 'boolean') {
         copy.showAllTabs = false;
@@ -524,6 +524,10 @@
           ? src.lastSeenFeatureReleaseId.slice(0, 80)
           : '',
         disableRoutineToasts: Boolean(src.disableRoutineToasts),
+        seenLoreIds: Array.isArray(src.seenLoreIds)
+          ? Array.from(new Set(src.seenLoreIds.filter(id => typeof id === 'string' && id.trim().length > 0 && id.length <= 64))).slice(0, 100)
+          : null,
+        synergiesExpanded: Boolean(src.synergiesExpanded),
         accessibility: {
           reducedMotion: (isPlainObject(src.accessibility) && VALID_REDUCED_MOTION_MODES.includes(src.accessibility.reducedMotion))
             ? src.accessibility.reducedMotion

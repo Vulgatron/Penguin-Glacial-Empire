@@ -113,10 +113,10 @@
       nextStreak = Math.min(MAX_STREAK, synced.streakCount + 1);
       bonusGain = getStreakDayBonusGain(nextStreak);
       nextBonus = roundBonusPct(prevBonus + bonusGain);
-      toast = `🔥 ${nextStreak}-Day Streak! +${formatBonusPct(bonusGain)}% Permanent Fish Bonus (+${formatBonusPct(nextBonus)}% total)!`;
+      toast = `${nextStreak}-Day Streak! Daily colony momentum increased.`;
     } else {
       nextStreak = 1;
-      toast = '🔥 1-Day Streak started! Complete a goal tomorrow for +2% Permanent Fish!';
+      toast = '1-Day Streak started! Complete a goal tomorrow to keep your streak growing.';
     }
 
     return {

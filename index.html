@@ -277,7 +277,7 @@
 
     <!-- Safe-Area Version Footer -->
     <footer class="splash-footer">
-      <span id="splash-version-label" class="splash-version-pill">v2.8.5</span>
+      <span id="splash-version-label" class="splash-version-pill">v2.8.6</span>
     </footer>
   </div>
 
@@ -357,6 +357,7 @@
         <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Daily" tabindex="-1" data-tab="daily" data-ios-haptic-label="1"><span aria-hidden="true">🎯</span> Daily <span id="daily-tab-dot" class="tab-badge-dot" aria-hidden="true" style="display:none;"></span></label>
         <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Log" tabindex="-1" data-tab="log" data-ios-haptic-label="1"><span aria-hidden="true">💬</span> Log <span id="log-tab-dot" class="tab-badge-dot" aria-hidden="true" style="display:none;"></span></label>
         <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Rebirth" tabindex="-1" data-tab="prestige" data-ios-haptic-label="1"><span aria-hidden="true">✨</span> Rebirth</label>
+        <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Lore" tabindex="-1" data-tab="lore" data-ios-haptic-label="1"><span aria-hidden="true">📜</span> Lore <span id="lore-tab-dot" class="tab-badge-dot" aria-hidden="true" style="display:none;"></span></label>
         <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Stats" tabindex="-1" data-tab="stats" data-ios-haptic-label="1"><span aria-hidden="true">📊</span> Stats</label>
         <label class="tab-btn" role="tab" aria-selected="false" aria-controls="sheet-content-container" aria-label="Settings" tabindex="-1" data-tab="settings" data-ios-haptic-label="1"><span aria-hidden="true">⚙️</span> Settings</label>
       </div>
@@ -426,7 +427,7 @@
 
   <!-- Toast Banner -->
   <div id="toast-banner" role="status" aria-live="polite" aria-atomic="true">
-    <span id="toast-icon" aria-hidden="true">✨</span>
+    <span id="toast-icon" aria-hidden="true"></span>
     <span id="toast-text">Alert message</span>
     <span id="toast-cta" class="toast-cta-pill">Tap →</span>
   </div>
@@ -434,14 +435,13 @@
   <!-- Offline Progress Modal -->
   <div id="offline-modal" role="dialog" aria-modal="true" aria-labelledby="offline-modal-title">
     <div class="offline-card">
-      <div style="font-size: 44px;" aria-hidden="true">❄️🐧❄️</div>
       <h2 id="offline-modal-title" style="font-size: 20px; font-weight: 800; color: #ffffff;">Welcome Back!</h2>
       <p style="font-size: 13px; color: #cbd5e1; line-height: 1.4;">
         While you were resting, your loyal penguin colony kept diving through the ice sheets!
       </p>
       <div style="background: rgba(56, 189, 248, 0.15); border: 1px solid var(--accent-cyan); border-radius: 16px; padding: 12px; width: 100%;">
-        <div id="offline-rate-caption" style="font-size: 11px; color: #cbd5e1; margin-bottom: 4px;">Fish Banked (35% Active Rate w/ Sleep • No Weather/Perks Offline • 24h Full + 7d Cap)</div>
-        <div style="font-size: 22px; font-weight: 900; color: var(--accent-gold);" id="offline-fish-val">+0 🐟</div>
+        <div id="offline-rate-caption" style="font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 4px;">Fish Banked</div>
+        <div style="font-size: 22px; font-weight: 900; color: var(--accent-gold);" id="offline-fish-val">+0 Fish</div>
       </div>
       <div id="offline-breakdown-box" class="offline-breakdown-grid" style="display: none;"></div>
       <label class="prestige-btn" id="offline-claim-btn" role="button" tabindex="0" data-ios-haptic-label="1" style="width: 100%; touch-action: manipulation;">Claim Catch</label>
@@ -486,24 +486,37 @@
   <!-- Glacial Rebirth (Prestige) Themed Confirmation Modal -->
   <div id="rebirth-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="rebirth-confirm-title">
     <div class="rebirth-confirm-card">
-      <div style="font-size: 38px; line-height: 1;" aria-hidden="true">💎</div>
       <div id="rebirth-confirm-title" style="font-size: 19px; font-weight: 900; color: #f5f3ff;">Perform Glacial Rebirth?</div>
       <div class="rebirth-confirm-reward-box">
         <div class="rebirth-confirm-reward-label">Frost Essence Claimed</div>
-        <div id="rebirth-confirm-essence-val" class="rebirth-confirm-reward-val">+0 💎</div>
-        <div id="rebirth-confirm-boost-val" class="rebirth-confirm-reward-sub">+0% Permanent Fish/min Boost</div>
+        <div id="rebirth-confirm-essence-val" class="rebirth-confirm-reward-val">+0 Frost Essence</div>
+        <div id="rebirth-confirm-boost-val" class="rebirth-confirm-reward-sub">Permanent Frost Essence saved for future runs</div>
       </div>
       <div class="rebirth-confirm-summary">
         <div>
           <strong style="color: #f8fafc;">Resets this run:</strong> Fish, colony penguins, Glacier Tech, Ice Castle upgrades &amp; palettes, extra fishing holes, Colony Wardrobe hats, and Common/Rare/Epic perks.
         </div>
         <div id="rebirth-confirm-preserved-note" class="rebirth-confirm-preserved-pill">
-          🛡️ Legendary &amp; Mythic perks stay permanently active across every rebirth.
+          Legendary &amp; Mythic perks stay permanently active across every rebirth.
         </div>
       </div>
       <div class="rebirth-confirm-actions">
         <button id="rebirth-confirm-cancel-btn" type="button" class="rebirth-confirm-cancel-btn">Cancel</button>
         <button id="rebirth-confirm-execute-btn" type="button" class="rebirth-confirm-execute-btn">Confirm Rebirth</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Glacial Lore Chronicle Progression Pop-up Modal -->
+  <div id="lore-popup-modal" role="dialog" aria-modal="true" aria-labelledby="lore-popup-title">
+    <div class="lore-popup-card">
+      <div class="lore-popup-badge" id="lore-popup-chapter">NEW CHRONICLE UNLOCKED</div>
+      <h2 class="lore-popup-title" id="lore-popup-title">The Great Frostfall</h2>
+      <div class="lore-popup-date" id="lore-popup-date">Day 1 of the Great Freeze</div>
+      <div class="lore-popup-excerpt" id="lore-popup-excerpt"></div>
+      <div class="lore-popup-actions">
+        <button id="lore-popup-open-tab-btn" type="button" class="lore-popup-secondary-btn">Read in Lore</button>
+        <button id="lore-popup-close-btn" type="button" class="lore-popup-primary-btn">Continue</button>
       </div>
     </div>
   </div>
@@ -626,6 +639,7 @@
 
     // Static game data, catalogs, and formatting helpers loaded from ./js/game-data.js
     const {
+      APP_VERSION,
       PENGUIN_SPECIES,
       PENGUIN_TRAITS,
       WEATHER_CYCLE_SECONDS,
@@ -711,7 +725,7 @@
       if (newlyUnlocked.length > 0) {
         sound.playLevelUp();
         newlyUnlocked.forEach(ach => {
-          showToast(`🏆 Achievement Unlocked: ${ach.title}!`, '🏆', { category: 'boost' });
+          showToast(`Achievement Unlocked: ${ach.title}`, '', { category: 'boost' });
         });
         if (state.currentTab === 'stats') {
           updateSheetContent();
@@ -824,12 +838,12 @@
         this.skippedMilestones = [];
         this.unlockedTabs = CoreMilestoneEngine
           ? CoreMilestoneEngine.STARTER_TAB_IDS.slice()
-          : ['penguins', 'stats', 'settings'];
+          : ['penguins', 'lore', 'stats', 'settings'];
         this.showAllTabs = false;
         this.milestoneBarExpanded = false;
         this.currentShownMilestoneId = null;
 
-        // Penguin Speech Log (categorized by species) & Feature Announcement Tracking
+        // Penguin Speech Log (categorized by species), Lore Chronicle tracking & Collapsible Synergies
         this.speechLog = {};
         this.speechLogExpanded = {};
         PENGUIN_SPECIES.forEach((sp, idx) => {
@@ -839,6 +853,9 @@
         this.lastColonySpeechEndedAt = 0;
         this.lastSeenFeatureReleaseId = '';
         this.disableRoutineToasts = false;
+        this.seenLoreIds = ['lore_prologue'];
+        this._seedLoreSilentlyOnInit = false;
+        this.synergiesExpanded = false;
         this.accessibility = {
           reducedMotion: 'system',
           highContrast: false,
@@ -1612,14 +1629,15 @@
           const tierStep = CoreEconomy ? CoreEconomy.GLACIER_TIER_STEP : 25;
           const crossedTier = Math.floor(this.glacierLevel / tierStep) > Math.floor(prevLevel / tierStep);
           const msg = crossedTier
-            ? `🏔️ Glacier Tier Milestone! Level ${this.glacierLevel} (+15% compounding Glacier Tier Bonus!)`
-            : `🧊 Glacier Level Up! Now Level ${this.glacierLevel} (+${formatPct(GLACIER_LEVEL_BONUS_RATE * 100)}% Production per level)`;
-          showToast(msg, crossedTier ? '🏔️' : '🧊', { category: 'boost' });
+            ? `Glacier Tier Milestone! Reached Level ${this.glacierLevel}.`
+            : `Glacier Level Up! Now Level ${this.glacierLevel}.`;
+          showToast(msg, '', { category: 'boost' });
           announceToScreenReader(`Glacier Level ${this.glacierLevel} reached.`);
           spawnLevelUpCelebration();
           this.save({ immediate: true });
         }
         checkAchievements();
+        if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
       }
 
       upgradeIglooTier() {
@@ -1635,9 +1653,10 @@
         }
         sound.triggerHaptic('celebrate');
         spawnLevelUpCelebration();
-        showToast(`🏰 Upgraded to ${nextTier.name}! (Visual Castle Upgrade)`, '🏰', { category: 'purchase', durationMs: 4200 });
+        showToast(`Upgraded to ${nextTier.name}! (Visual Castle Upgrade)`, '', { category: 'purchase', durationMs: 4200 });
         if (typeof syncProgressiveTabs === 'function') syncProgressiveTabs(true);
         if (typeof updateMilestoneBarUI === 'function') updateMilestoneBarUI();
+        if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
         this.save({ immediate: true });
         return { ok: true, tierDef: nextTier };
       }
@@ -1661,7 +1680,7 @@
         sound.playLevelUp();
         sound.triggerHaptic('celebrate');
         spawnLevelUpCelebration();
-        showToast(`🎨 Unlocked & equipped ${theme.name} Castle Palette!`, '🎨', { category: 'purchase', durationMs: 3800 });
+        showToast(`Unlocked & equipped ${theme.name} Castle Palette!`, '', { category: 'purchase', durationMs: 3800 });
         this.save({ immediate: true });
         return { ok: true, unlockedNow: true, theme };
       }
@@ -1672,7 +1691,7 @@
           ? CoreEconomy.canUnlockAdditionalFishingHoles(this.totalRebirths)
           : ((this.totalRebirths || 0) >= minRebirths);
         if (!holesGateOpen) {
-          showToast(`🔒 Extra Fishing Holes unlock after ${minRebirths} Glacial Rebirths (${this.totalRebirths || 0}/${minRebirths}).`, '🔒', { category: 'system', durationMs: 3600 });
+          showToast(`Extra Fishing Holes unlock after ${minRebirths} Glacial Rebirths (${this.totalRebirths || 0}/${minRebirths}).`, '', { category: 'system', durationMs: 3600 });
           return { ok: false, reason: 'rebirth_locked', requiredRebirths: minRebirths };
         }
         const nextHole = CoreEconomy ? CoreEconomy.getNextFishingHoleDef(this.fishingHolesUnlocked) : null;
@@ -1704,9 +1723,10 @@
             });
           }
         }
-        showToast(`🕳️ Carved ${nextHole.name}! (+10 Fishing Slots • ${this.fishingHolesUnlocked}/6 Holes)`, '🕳️', { category: 'purchase', durationMs: 4200 });
+        showToast(`Carved ${nextHole.name}! (+10 Fishing Slots, ${this.fishingHolesUnlocked}/6 Holes)`, '', { category: 'purchase', durationMs: 4200 });
         if (typeof syncProgressiveTabs === 'function') syncProgressiveTabs(true);
         if (typeof updateMilestoneBarUI === 'function') updateMilestoneBarUI();
+        if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
         this.save({ immediate: true });
         return { ok: true, holeDef: nextHole };
       }
@@ -1731,13 +1751,13 @@
           ? CoreWardrobe.isWardrobeUnlocked(this.totalRebirths)
           : ((this.totalRebirths || 0) >= minWardrobeRebirths);
         if (!wardrobeOpen) {
-          showToast(`🔒 Colony Wardrobe unlocks after ${minWardrobeRebirths} Glacial Rebirths (${this.totalRebirths || 0}/${minWardrobeRebirths}).`, '🔒', { category: 'system', durationMs: 3600 });
+          showToast(`Colony Wardrobe unlocks after ${minWardrobeRebirths} Glacial Rebirths (${this.totalRebirths || 0}/${minWardrobeRebirths}).`, '', { category: 'system', durationMs: 3600 });
           return { ok: false, reason: 'rebirth_locked', requiredRebirths: minWardrobeRebirths };
         }
         const item = CoreWardrobe ? CoreWardrobe.getWardrobeItem(hatId) : null;
         if (!item || item.id !== hatId) return { ok: false, reason: 'invalid' };
         if (scope !== 'all' && CoreWardrobe && typeof CoreWardrobe.canSpeciesWearHat === 'function' && !CoreWardrobe.canSpeciesWearHat(scope, hatId)) {
-          showToast(`👑 Emperor Penguins already wear their native royal crown and cannot equip ${item.name}.`, '👑', { category: 'system', durationMs: 3400 });
+          showToast(`Emperor Penguins already wear their native royal crown and cannot equip ${item.name}.`, '', { category: 'system', durationMs: 3400 });
           return { ok: false, reason: 'species_incompatible', speciesId: scope, hatId };
         }
         if (!Array.isArray(this.unlockedHats)) this.unlockedHats = ['none'];
@@ -1789,14 +1809,14 @@
         if (purchased) {
           sound.playLevelUp();
           sound.triggerHaptic('celebrate');
-          showToast(`${item.icon} Unlocked & equipped ${item.name} (-${item.costEssence.toLocaleString()} 💎)${emperorNote}!`, item.icon, { category: 'purchase', durationMs: 4200 });
+          showToast(`Unlocked & equipped ${item.name} (-${item.costEssence.toLocaleString()} Frost Essence)${emperorNote}`, '', { category: 'purchase', durationMs: 4200 });
         } else {
           sound.playChirp();
           sound.triggerHaptic('penguin_tap');
           const scopeLabel = scope === 'all'
             ? 'whole colony'
             : ((PENGUIN_SPECIES.find(s => s.id === scope) || {}).name || scope);
-          showToast(`${item.icon} Equipped ${item.name} on ${scopeLabel}${emperorNote}!`, item.icon, { category: 'purchase', durationMs: 3200 });
+          showToast(`Equipped ${item.name} on ${scopeLabel}${emperorNote}`, '', { category: 'purchase', durationMs: 3200 });
         }
 
         this.save({ immediate: true });
@@ -1886,6 +1906,8 @@
           pendingOfflineFish: this.pendingOfflineFish,
           lastSeenFeatureReleaseId: this.lastSeenFeatureReleaseId,
           disableRoutineToasts: Boolean(this.disableRoutineToasts),
+          seenLoreIds: Array.isArray(this.seenLoreIds) ? this.seenLoreIds.slice() : ['lore_prologue'],
+          synergiesExpanded: Boolean(this.synergiesExpanded),
           accessibility: {
             reducedMotion: (this.accessibility && ['system', 'on', 'off'].includes(this.accessibility.reducedMotion))
               ? this.accessibility.reducedMotion
@@ -1896,7 +1918,7 @@
           completedPermanentMilestones: Array.isArray(this.completedPermanentMilestones) ? this.completedPermanentMilestones.slice() : [],
           completedRunMilestones: Array.isArray(this.completedRunMilestones) ? this.completedRunMilestones.slice() : [],
           skippedMilestones: Array.isArray(this.skippedMilestones) ? this.skippedMilestones.slice() : [],
-          unlockedTabs: Array.isArray(this.unlockedTabs) ? this.unlockedTabs.slice() : ['penguins', 'stats', 'settings'],
+          unlockedTabs: Array.isArray(this.unlockedTabs) ? this.unlockedTabs.slice() : ['penguins', 'lore', 'stats', 'settings'],
           showAllTabs: Boolean(this.showAllTabs),
           milestoneBarExpanded: Boolean(this.milestoneBarExpanded)
         };
@@ -2030,7 +2052,7 @@
             console.warn('Save data corrupted and no valid backup was available; quarantined corrupted copy.');
             this._getPersistenceController().setCorruptionGuard(false);
             if (typeof showToast === 'function') {
-              showToast('⚠️ Corrupted save detected. Started fresh while keeping a backup copy.', '🛡️', { category: 'system', durationMs: 5200 });
+              showToast('Corrupted save detected. Started fresh while keeping a backup copy.', '', { category: 'system', durationMs: 5200 });
             }
             return;
           }
@@ -2167,9 +2189,20 @@
             : [];
           this.unlockedTabs = Array.isArray(data.unlockedTabs) && data.unlockedTabs.length > 0
             ? data.unlockedTabs.slice()
-            : (CoreMilestoneEngine ? CoreMilestoneEngine.evaluateUnlockedTabs(this) : ['penguins', 'stats', 'settings']);
+            : (CoreMilestoneEngine ? CoreMilestoneEngine.evaluateUnlockedTabs(this) : ['penguins', 'lore', 'stats', 'settings']);
+          if (!this.unlockedTabs.includes('lore')) {
+            this.unlockedTabs.push('lore');
+          }
           this.showAllTabs = Boolean(data.showAllTabs);
           this.milestoneBarExpanded = Boolean(data.milestoneBarExpanded);
+          this.synergiesExpanded = Boolean(data.synergiesExpanded);
+          if (Array.isArray(data.seenLoreIds)) {
+            this.seenLoreIds = Array.from(new Set(['lore_prologue', ...data.seenLoreIds]));
+            this._seedLoreSilentlyOnInit = false;
+          } else {
+            this.seenLoreIds = ['lore_prologue'];
+            this._seedLoreSilentlyOnInit = true;
+          }
 
           // Schema v6 Accessibility Preferences
           if (data.accessibility && typeof data.accessibility === 'object') {
@@ -2274,7 +2307,7 @@
           }
 
           if (recovered.recoveredFromBackup && typeof showToast === 'function') {
-            showToast('🛡️ Save recovered automatically from backup!', '🛡️', { category: 'system', durationMs: 4500 });
+            showToast('Save recovered automatically from backup.', '', { category: 'system', durationMs: 4500 });
           }
         } catch (e) {
           console.warn('Load failed:', e);
@@ -4118,19 +4151,17 @@
             if (typeof sound.playMilestoneChime === 'function') {
               sound.playMilestoneChime();
             }
-            const hsProfile = CorePolarSynergy.getWeatherSynergyProfile(state.getCurrentWeather().id);
-            const hsBonusPct = Math.round(((hsProfile && hsProfile.hotspotBaseBonus) || 0.50) * 100);
             showToast(
-              `⭐ Hotspot Active at ${newHole ? newHole.name : 'Fishing Hole'}! (+${hsBonusPct}% catch for ${CorePolarSynergy.HOTSPOT_ACTIVE_DURATION_SEC}s)`,
-              '⭐',
+              `Hotspot active at ${newHole ? newHole.name : 'Fishing Hole'}!`,
+              '',
               { category: 'weather', durationMs: 4400 }
             );
-            if (state.currentTab === 'penguins' || state.currentTab === 'glacier') {
+            if (state.currentTab === 'glacier') {
               updateSheetContent();
             }
           } else if (hsStep.expired) {
             state.hotspotSurgeTimer = 0;
-            if (state.currentTab === 'penguins' || state.currentTab === 'glacier') {
+            if (state.currentTab === 'glacier') {
               updateSheetContent();
             }
           }
@@ -4138,19 +4169,18 @@
 
         if (state.advanceWeather(dt)) {
           const w = state.getCurrentWeather();
-          const synProfile = CorePolarSynergy ? CorePolarSynergy.getWeatherSynergyProfile(w.id) : null;
           const activeHsId = state.getActiveHotspotHoleId();
           const hotspotObj = activeHsId !== null ? FISHING_HOLES.find(h => h.id === activeHsId) : null;
-          const hotspotNote = hotspotObj ? ` • ★ ${hotspotObj.name} (${Math.ceil(state.hotspotActiveTimer)}s)` : '';
+          const hotspotNote = hotspotObj ? ` — Active Hotspot: ${hotspotObj.name}` : '';
           if (w.id === 'blizzard') {
-            showToast(`🌨️ Blizzard! ${synProfile ? synProfile.badge : '+20% Yield'}${hotspotNote}`, '🌨️', { category: 'weather', durationMs: 4500 });
+            showToast(`Blizzard rolling across the ice shelf${hotspotNote}`, '', { category: 'weather', durationMs: 4500 });
           } else if (w.id === 'light_snow') {
-            showToast(`❄️ Light Snow! ${synProfile ? synProfile.badge : 'Drifting snow'}${hotspotNote}`, '❄️', { category: 'weather', durationMs: 4300 });
+            showToast(`Light Snow drifting across the shelf${hotspotNote}`, '', { category: 'weather', durationMs: 4300 });
           } else {
-            showToast(`☀️ Clear Skies! ${synProfile ? synProfile.badge : 'Bright polar skies'}${hotspotNote}`, '☀️', { category: 'weather', durationMs: 4300 });
+            showToast(`Clear Skies over the glacier${hotspotNote}`, '', { category: 'weather', durationMs: 4300 });
           }
           state.save({ routine: true });
-          if (state.currentTab === 'stats' || state.currentTab === 'penguins' || state.currentTab === 'glacier') {
+          if (state.currentTab === 'stats' || state.currentTab === 'glacier') {
             updateSheetContent();
           }
         }
@@ -4189,10 +4219,11 @@
               sound.playParadeFanfare();
               sound.triggerHaptic('celebrate', 100);
               showToast(
-                `🎉 Penguin Parade! ${info.boostMultiplier}× Fish Production for ${info.boostDurationSec}s!`,
-                '🎺',
+                `Penguin Parade! ${info.boostMultiplier}x Fish Production for ${info.boostDurationSec}s.`,
+                '',
                 { category: 'parade', variant: 'parade', durationMs: 6500 }
               );
+              if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
               if (state.currentTab === 'stats') {
                 updateSheetContent();
               }
@@ -4362,10 +4393,11 @@
             });
           }
           const isStar = skyRes.kind === 'shooting_star';
-          const label = isStar ? '🌠 Shooting Star' : '🦐 Krill Swarm';
-          addTapParticle(skyRes.x, skyRes.y - 16, `${isStar ? '🌠' : '🦐'} +${formatNumber(skyRes.rewardFish)} 🐟`, '#fef08a', 17);
-          const surgeText = surgedHotspot ? ' • ⚡ Hotspot Surged!' : '';
-          showToast(`${label} Caught! +${formatNumber(skyRes.rewardFish)} 🐟${surgeText}`, isStar ? '🌠' : '🦐', { category: 'boost', durationMs: 3900 });
+          const label = isStar ? 'Shooting Star' : 'Krill Swarm';
+          addTapParticle(skyRes.x, skyRes.y - 16, `+${formatNumber(skyRes.rewardFish)}`, '#fef08a', 17);
+          const surgeText = surgedHotspot ? ' — Hotspot Surged!' : '';
+          showToast(`${label} caught! +${formatNumber(skyRes.rewardFish)} Fish${surgeText}`, '', { category: 'boost', durationMs: 3900 });
+          if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
           if (typeof updateMilestoneBarUI === 'function') updateMilestoneBarUI();
           if (state.currentTab === 'stats') {
             updateSheetContent();
@@ -4404,8 +4436,8 @@
             life: 0.9
           });
         }
-        addTapParticle(gx, gy - 18, `✨ +${formatNumber(burstFish)} 🐟`, '#fde047', 19);
-        showToast(`🐠 Golden Fish Caught! +${formatNumber(burstFish)} 🐟 (30s catch burst!)`, '✨', { category: 'boost', durationMs: 3600 });
+        addTapParticle(gx, gy - 18, `+${formatNumber(burstFish)}`, '#fde047', 19);
+        showToast(`Golden Fish caught! +${formatNumber(burstFish)} Fish (30s catch burst)`, '', { category: 'boost', durationMs: 3600 });
         return;
       }
 
@@ -4940,18 +4972,19 @@
       sound.triggerHaptic('collect');
       if (isAutoPick) {
         if (dupFishAwarded) {
-          showToast(`✨ Time's up — auto-claimed duplicate "${chosenPerk.name}" for +${formatNumber(dupFishAwarded.fish)} 🐟!`, '✨', { category: 'boost' });
+          showToast(`Time's up — auto-claimed duplicate "${chosenPerk.name}" for +${formatNumber(dupFishAwarded.fish)} Fish.`, '', { category: 'boost' });
         } else {
-          showToast(`✨ Time's up — auto-claimed "${chosenPerk.name}"!`, '✨', { category: 'boost' });
+          showToast(`Time's up — auto-claimed "${chosenPerk.name}".`, '', { category: 'boost' });
         }
       } else {
         if (dupFishAwarded) {
-          showToast(`✨ Duplicate "${chosenPerk.name}" (Max 1/1) granted +${formatNumber(dupFishAwarded.fish)} 🐟 (${dupFishAwarded.seconds}s DPS)!`, '🐟', { category: 'boost' });
+          showToast(`Duplicate "${chosenPerk.name}" (Max 1/1) granted +${formatNumber(dupFishAwarded.fish)} Fish.`, '', { category: 'boost' });
         } else {
-          showToast(`✨ Aurora Boon Granted: "${chosenPerk.name}"!`, '✨', { category: 'boost' });
+          showToast(`Aurora Boon Granted: "${chosenPerk.name}"`, '', { category: 'boost' });
         }
       }
 
+      if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
       updateSheetContent();
       if (typeof window.flushPendingSwReload === 'function') {
         window.flushPendingSwReload();
@@ -5174,7 +5207,7 @@
       });
     }
 
-    function showToast(text, icon = '✨', options = {}) {
+    function showToast(text, icon = '', options = {}) {
       const opts = (options && typeof options === 'object') ? options : {};
       const category = opts.category || 'info';
       if (
@@ -5209,7 +5242,11 @@
       const iconEl = document.getElementById('toast-icon');
       const textEl = document.getElementById('toast-text');
       const ctaEl = document.getElementById('toast-cta');
-      if (iconEl) iconEl.textContent = icon;
+      if (iconEl) {
+        const cleanIcon = typeof icon === 'string' ? icon.trim() : '';
+        iconEl.textContent = cleanIcon;
+        iconEl.style.display = cleanIcon ? 'inline' : 'none';
+      }
       if (textEl) textEl.textContent = text;
       if (ctaEl) ctaEl.textContent = opts.ctaText || 'Tap →';
       banner.classList.add('show');
@@ -5222,7 +5259,11 @@
           }
           const updated = opts.liveUpdater();
           if (updated && typeof updated === 'object') {
-            if (iconEl && updated.icon) iconEl.textContent = updated.icon;
+            if (iconEl && typeof updated.icon === 'string') {
+              const cleanUpdIcon = updated.icon.trim();
+              iconEl.textContent = cleanUpdIcon;
+              iconEl.style.display = cleanUpdIcon ? 'inline' : 'none';
+            }
             if (textEl && updated.text) textEl.textContent = updated.text;
           } else if (typeof updated === 'string' && textEl) {
             textEl.textContent = updated;
@@ -5236,17 +5277,155 @@
       return true;
     }
 
+    // --- LORE CHRONICLE PROGRESSION POP-UPS (Update 2.8.6) ---
+    let pendingLorePopups = [];
+    let activeLorePopupEntry = null;
+
+    function isLorePopupOpen() {
+      const loreModal = document.getElementById('lore-popup-modal');
+      return Boolean(loreModal && loreModal.style.display === 'flex');
+    }
+
+    function canDisplayLorePopupNow() {
+      if (typeof document === 'undefined') return false;
+      if (typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive) return false;
+      if (typeof prestigeCutscene !== 'undefined' && prestigeCutscene && prestigeCutscene.isActive) return false;
+      if (typeof state !== 'undefined' && state && (state.isAuroraModalOpen || state.isAuroraAlertActive || state.pendingOfflineFish > 0)) return false;
+      const blockingIds = ['offline-modal', 'whats-new-modal', 'factory-reset-modal', 'rebirth-confirm-modal', 'lore-popup-modal'];
+      for (const id of blockingIds) {
+        const el = document.getElementById(id);
+        if (el && el.style.display === 'flex') return false;
+      }
+      return true;
+    }
+
+    function closeLorePopupModal(showNext = true) {
+      const modal = document.getElementById('lore-popup-modal');
+      activeLorePopupEntry = null;
+      if (modal) {
+        modal.style.display = 'none';
+        if (typeof restoreFocusAfterModal === 'function') {
+          restoreFocusAfterModal(modal);
+        }
+      }
+      if (showNext) {
+        drainPendingLorePopups();
+      }
+    }
+
+    function openLorePopupModal(entry) {
+      if (!entry) return false;
+      const modal = document.getElementById('lore-popup-modal');
+      if (!modal) return false;
+      activeLorePopupEntry = entry;
+
+      const chapterEl = document.getElementById('lore-popup-chapter');
+      const titleEl = document.getElementById('lore-popup-title');
+      const dateEl = document.getElementById('lore-popup-date');
+      const excerptEl = document.getElementById('lore-popup-excerpt');
+      const openTabBtn = document.getElementById('lore-popup-open-tab-btn');
+      const closeBtn = document.getElementById('lore-popup-close-btn');
+
+      if (chapterEl) chapterEl.textContent = `${entry.chapter} — New Chronicle Unlocked`;
+      if (titleEl) titleEl.textContent = entry.title;
+      if (dateEl) dateEl.textContent = entry.date || '';
+      if (excerptEl) excerptEl.textContent = `"${entry.text}"`;
+
+      modal.style.display = 'flex';
+      modal.onclick = (e) => {
+        if (e.target === modal) closeLorePopupModal(true);
+      };
+      if (closeBtn) {
+        closeBtn.onclick = () => {
+          sound.init();
+          sound.playPlink();
+          closeLorePopupModal(true);
+        };
+      }
+      if (openTabBtn) {
+        openTabBtn.onclick = () => {
+          sound.init();
+          sound.playPlink();
+          pendingLorePopups = [];
+          closeLorePopupModal(false);
+          if (typeof sheetSnapState !== 'undefined' && sheetSnapState === 'collapsed') {
+            setBottomSheetState('default');
+          }
+          if (typeof selectBottomTab === 'function') {
+            selectBottomTab('lore');
+          }
+        };
+      }
+      if (typeof sound !== 'undefined' && sound && typeof sound.playMilestoneChime === 'function') {
+        sound.playMilestoneChime();
+      }
+      if (typeof announceToScreenReader === 'function') {
+        announceToScreenReader(`New lore chapter unlocked: ${entry.chapter}, ${entry.title}.`);
+      }
+      if (typeof activateModalFocusTrap === 'function') {
+        activateModalFocusTrap(modal, closeBtn);
+      }
+      return true;
+    }
+
+    function drainPendingLorePopups() {
+      if (pendingLorePopups.length === 0) return false;
+      if (!canDisplayLorePopupNow()) return false;
+      const nextEntry = pendingLorePopups.shift();
+      if (!nextEntry) return false;
+      return openLorePopupModal(nextEntry);
+    }
+
+    function checkLoreUnlocks(options = {}) {
+      if (!state || !Array.isArray(GLACIAL_LORE_CHRONICLES)) return [];
+      const silent = Boolean(options && options.silent);
+      if (!Array.isArray(state.seenLoreIds)) {
+        state.seenLoreIds = ['lore_prologue'];
+      } else if (!state.seenLoreIds.includes('lore_prologue')) {
+        state.seenLoreIds.push('lore_prologue');
+      }
+
+      const newlyUnlocked = [];
+      for (const entry of GLACIAL_LORE_CHRONICLES) {
+        if (!entry || !entry.id || state.seenLoreIds.includes(entry.id)) continue;
+        if (typeof entry.check === 'function' && entry.check(state)) {
+          state.seenLoreIds.push(entry.id);
+          newlyUnlocked.push(entry);
+        }
+      }
+
+      if (newlyUnlocked.length > 0 && !silent) {
+        if (state.currentTab !== 'lore') {
+          const loreDot = document.getElementById('lore-tab-dot');
+          if (loreDot) loreDot.style.display = 'inline-block';
+        }
+        newlyUnlocked.forEach(entry => {
+          if (!pendingLorePopups.some(p => p.id === entry.id)) {
+            pendingLorePopups.push(entry);
+          }
+        });
+        state.save({ routine: true });
+        if (state.currentTab === 'lore' && typeof updateSheetContent === 'function') {
+          updateSheetContent();
+        }
+        drainPendingLorePopups();
+      }
+      return newlyUnlocked;
+    }
+
     // --- OFFLINE PROGRESS MODAL ---
     function isModalBlockingAurora() {
       const offlineModal = document.getElementById('offline-modal');
       const whatsNewModal = document.getElementById('whats-new-modal');
       const factoryModal = document.getElementById('factory-reset-modal');
       const rebirthModal = document.getElementById('rebirth-confirm-modal');
+      const loreModal = document.getElementById('lore-popup-modal');
       return Boolean(
         (offlineModal && offlineModal.style.display === 'flex') ||
         (whatsNewModal && whatsNewModal.style.display === 'flex') ||
         (factoryModal && factoryModal.style.display === 'flex') ||
         (rebirthModal && rebirthModal.style.display === 'flex') ||
+        (loreModal && loreModal.style.display === 'flex') ||
         (typeof prestigeCutscene !== 'undefined' && prestigeCutscene && prestigeCutscene.isActive) ||
         (typeof state !== 'undefined' && state.pendingOfflineFish > 0)
       );
@@ -5271,7 +5450,7 @@
       if (toClaim > 0 && state) {
         state.addFish(toClaim);
         sound.triggerHaptic('collect');
-        showToast(`🐟 Claimed +${formatNumber(toClaim)} idle fish!`, '🐟', { category: 'boost' });
+        showToast(`Claimed +${formatNumber(toClaim)} idle fish!`, '', { category: 'boost' });
       }
       sound.playLevelUp();
       if (state) {
@@ -5280,7 +5459,10 @@
       }
       if (typeof updateHUD === 'function') updateHUD();
       if (typeof updateSheetContent === 'function') updateSheetContent();
-      maybeShowWhatsNewModal();
+      const shownWhatsNew = maybeShowWhatsNewModal();
+      if (!shownWhatsNew) {
+        drainPendingLorePopups();
+      }
     }
 
     // =========================================================================
@@ -5442,20 +5624,19 @@
       const announceRebirthResult = (result) => {
         if (!result) return;
         if (result.unlockedMilestone) {
-          const msg = `${result.unlockedMilestone.icon} Rebirth Milestone Unlocked: ${result.unlockedMilestone.name}! (${result.unlockedMilestone.summary})`;
-          showToast(msg, result.unlockedMilestone.icon, { category: 'system', durationMs: 5200 });
+          const msg = `Rebirth Milestone Unlocked: ${result.unlockedMilestone.name} (${result.unlockedMilestone.summary})`;
+          showToast(msg, '', { category: 'system', durationMs: 5200 });
           if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
-          return;
-        }
-        if (result.keptPreservedCount > 0) {
-          const msg = `🌟 Glacial Rebirth! ${result.keptPreservedCount} Legendary/Mythic perk${result.keptPreservedCount > 1 ? 's' : ''} preserved; Ice Castle & other upgrades reset.`;
-          showToast(msg, '🌟', { category: 'system', durationMs: 4200 });
+        } else if (result.keptPreservedCount > 0) {
+          const msg = `Glacial Rebirth complete! ${result.keptPreservedCount} Legendary/Mythic perk${result.keptPreservedCount > 1 ? 's' : ''} preserved.`;
+          showToast(msg, '', { category: 'system', durationMs: 4200 });
           if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
         } else {
-          const msg = `🌟 Glacial Rebirth complete! Bonus multiplier now +${result.multiplierPct}%!`;
-          showToast(msg, '🌟', { category: 'system', durationMs: 4200 });
+          const msg = `Glacial Rebirth complete! Earned +${result.essenceGained} Frost Essence.`;
+          showToast(msg, '', { category: 'system', durationMs: 4200 });
           if (typeof announceToScreenReader === 'function') announceToScreenReader(msg);
         }
+        if (typeof checkLoreUnlocks === 'function') checkLoreUnlocks();
       };
       if (typeof prestigeCutscene !== 'undefined' && typeof prestigeCutscene.play === 'function') {
         prestigeCutscene.play({
@@ -5515,20 +5696,20 @@
       const cancelBtn = document.getElementById('rebirth-confirm-cancel-btn');
       const executeBtn = document.getElementById('rebirth-confirm-execute-btn');
 
-      if (essenceEl) essenceEl.textContent = `+${currentPending} 💎`;
+      if (essenceEl) essenceEl.textContent = `+${currentPending} Frost Essence`;
       if (boostEl) {
         let boostLine = unlocksSpeedStep
-          ? `+${boostPct}% Fish (Total: +${totalBoostPct}%) & ⚡ +2% Speed (Now +${nextSpeedPct}%)!`
-          : `+${boostPct}% Boost (New Total: +${totalBoostPct}% Fish/min)`;
+          ? 'Advances your permanent Rebirth Evolution tier!'
+          : 'Permanent Frost Essence saved across every future run.';
         if (upcomingMilestone) {
-          boostLine += ` • ${upcomingMilestone.icon} Unlocks ${upcomingMilestone.name}: ${upcomingMilestone.summary}`;
+          boostLine = `Unlocks ${upcomingMilestone.name}: ${upcomingMilestone.summary}`;
         }
         boostEl.textContent = boostLine;
       }
       if (preservedEl) {
         preservedEl.textContent = preservedCountNow > 0
-          ? `🛡️ Preserved Forever: ${preservedCountNow} Legendary/Mythic perk${preservedCountNow === 1 ? '' : 's'} & all Rebirth Milestones stay active.`
-          : '🛡️ Permanent Bonus: Your Frost Essence multiplier & Rebirth Milestones stay forever.';
+          ? `Preserved Forever: ${preservedCountNow} Legendary/Mythic perk${preservedCountNow === 1 ? '' : 's'} & all Rebirth Milestones stay active.`
+          : 'Permanent Progress: Your Frost Essence & Rebirth Milestones stay forever.';
       }
 
       modal.style.display = 'flex';
@@ -5563,19 +5744,12 @@
       const modal = document.getElementById('offline-modal');
       const valEl = document.getElementById('offline-fish-val');
       if (valEl) {
-        valEl.textContent = `+${formatNumber(pendingTotal)} 🐟`;
+        valEl.textContent = `+${formatNumber(pendingTotal)} Fish`;
       }
       const breakdownEl = document.getElementById('offline-breakdown-box');
-      if (breakdownEl && CoreEconomy && typeof CoreEconomy.calculateOfflineBreakdown === 'function') {
+      if (breakdownEl) {
         const meta = state.lastOfflineBreakdownMeta || {};
-        const dailyPct = (typeof dailyManager !== 'undefined' && dailyManager) ? (dailyManager.permanentFishBonusPct || 0) : 0;
-        const bd = CoreEconomy.calculateOfflineBreakdown({
-          totalEarned: pendingTotal,
-          rawElapsedSec: meta.rawElapsedSec || 0,
-          prestigeShards: state.prestigeShards || 0,
-          dailyBonusPct: dailyPct
-        });
-        const awaySec = Math.max(0, Math.floor(bd.rawElapsedSec || 0));
+        const awaySec = Math.max(0, Math.floor(Number(meta.rawElapsedSec) || 0));
         const formatAway = (sec) => {
           if (sec < 60) return `${sec}s`;
           if (sec < 3600) return `${Math.floor(sec / 60)}m`;
@@ -5586,27 +5760,13 @@
           const remHrs = hrs % 24;
           return remHrs > 0 ? `${days}d ${remHrs}h` : `${days}d`;
         };
-        const dailyFmt = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
-          ? CoreDaily.formatBonusPct(dailyPct)
-          : Number(dailyPct.toFixed(1)).toString();
-        const prestigeFmt = CoreEconomy.formatPrestigeBonusPct(state.prestigeShards || 0);
-        const rows = [
-          `<div class="offline-bd-row"><span>🐧 Base Colony (35% w/ Sleep)</span><strong>+${formatNumber(bd.baseColonyFish)} 🐟</strong></div>`
-        ];
-        if (bd.rebirthShareFish > 0) {
-          rows.push(`<div class="offline-bd-row"><span>💎 Glacial Rebirth (+${prestigeFmt}%)</span><strong style="color:#c084fc;">+${formatNumber(bd.rebirthShareFish)} 🐟</strong></div>`);
-        }
-        if (bd.dailyShareFish > 0) {
-          rows.push(`<div class="offline-bd-row"><span>🔥 Daily Streak (+${dailyFmt}%)</span><strong style="color:#fde68a;">+${formatNumber(bd.dailyShareFish)} 🐟</strong></div>`);
-        }
         if (awaySec > 0) {
-          const capNote = bd.hasDiminishingReturns ? ' • >24h tapered (7d cap)' : ' • Full 24h rate';
-          rows.push(`<div class="offline-bd-row is-meta"><span>⏱️ Away ${formatAway(awaySec)}${capNote}</span><span>No weather/perks</span></div>`);
+          breakdownEl.innerHTML = `<div class="offline-bd-row is-meta"><span>Time Away</span><strong>${formatAway(awaySec)}</strong></div>`;
+          breakdownEl.style.display = 'flex';
+        } else {
+          breakdownEl.innerHTML = '';
+          breakdownEl.style.display = 'none';
         }
-        breakdownEl.innerHTML = rows.join('');
-        breakdownEl.style.display = 'flex';
-      } else if (breakdownEl) {
-        breakdownEl.style.display = 'none';
       }
       // Allow pre-mounting directly underneath the opaque splash before fade-out so there is zero game flash
       if (!options.allowUnderSplash && typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive) {
@@ -5684,6 +5844,9 @@
           modal.style.display = 'none';
           if (typeof restoreFocusAfterModal === 'function') {
             restoreFocusAfterModal(modal);
+          }
+          if (typeof drainPendingLorePopups === 'function') {
+            drainPendingLorePopups();
           }
         };
         if (!options.allowUnderSplash) {
@@ -5798,16 +5961,20 @@
 
     function renderColonySynergiesHtml(synergies) {
       const syn = synergies || state.getColonySynergies();
+      const isExpanded = Boolean(state && state.synergiesExpanded);
       return `
-        <div class="synergy-card-box">
-          <div class="synergy-header-row">
-            <div class="synergy-title">🤝 Colony Synergies</div>
-            <span class="synergy-count-pill">${syn.activeCount} / ${syn.items.length} Active</span>
-          </div>
-          <div class="synergy-grid">
+        <div class="synergy-card-box ${isExpanded ? '' : 'is-collapsed'}" id="colony-synergies-card">
+          <button type="button" id="synergy-collapse-toggle" class="synergy-toggle-btn" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="synergy-grid-body">
+            <span class="synergy-title">Colony Synergies</span>
+            <span class="synergy-toggle-meta">
+              <span class="synergy-count-pill">${syn.activeCount} / ${syn.items.length} Active</span>
+              <span class="synergy-chevron" aria-hidden="true">▾</span>
+            </span>
+          </button>
+          <div class="synergy-grid" id="synergy-grid-body">
             ${syn.items.map(item => `
               <div class="synergy-chip ${item.active ? 'active' : ''}">
-                <div class="synergy-chip-name">${item.icon} ${item.name} ${item.active ? '✓' : ''}</div>
+                <div class="synergy-chip-name">${item.name} ${item.active ? '✓' : ''}</div>
                 <div class="synergy-chip-req">${item.reqText}</div>
                 <div class="synergy-chip-buff">${item.buffText}</div>
               </div>
@@ -5878,6 +6045,10 @@
         const logDot = document.getElementById('log-tab-dot');
         if (logDot) logDot.style.display = 'none';
       }
+      if (tabId === 'lore') {
+        const loreDot = document.getElementById('lore-tab-dot');
+        if (loreDot) loreDot.style.display = 'none';
+      }
       if (wardrobePurchaseGuard) wardrobePurchaseGuard.disarm();
       updateSheetContent();
       return true;
@@ -5886,7 +6057,7 @@
     function openDailyTabFromNotification() {
       if (!state) return false;
       if (!Array.isArray(state.unlockedTabs)) {
-        state.unlockedTabs = ['penguins', 'stats', 'settings'];
+        state.unlockedTabs = ['penguins', 'lore', 'stats', 'settings'];
       }
       if (!state.unlockedTabs.includes('daily')) {
         state.unlockedTabs.push('daily');
@@ -5918,11 +6089,12 @@
 
       const visibleTabs = new Set(CoreMilestoneEngine.getVisibleTabs(state));
       const tabLabels = {
-        tech: '🔬 Tech Lab',
-        glacier: '🏰 Glacier Sanctuary',
-        daily: '🎯 Daily Objectives',
-        log: '💬 Colony Log',
-        prestige: '✨ Rebirth'
+        tech: 'Tech Lab',
+        glacier: 'Glacier Sanctuary',
+        daily: 'Daily Objectives',
+        log: 'Colony Log',
+        prestige: 'Rebirth',
+        lore: 'Lore Archive'
       };
 
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -5946,7 +6118,7 @@
         }
         newlyUnlocked.forEach(tabId => {
           const label = tabLabels[tabId] || tabId;
-          showToast(`🧭 Menu Tab Unlocked: ${label}!`, '✨', { category: 'boost', durationMs: 4200 });
+          showToast(`Menu Tab Unlocked: ${label}`, '', { category: 'boost', durationMs: 4200 });
         });
         state.save({ routine: true });
       }
@@ -5969,7 +6141,7 @@
           sound.playMilestoneChime();
         }
         res.newlyCompleted.forEach(m => {
-          showToast(`🧭 Milestone Complete: ${m.icon} ${m.title}!`, '🧭', { category: 'boost', durationMs: 3800 });
+          showToast(`Milestone Complete: ${m.title}`, '', { category: 'boost', durationMs: 3800 });
         });
       }
 
@@ -6061,7 +6233,7 @@
       state.currentShownMilestoneId = null;
       state.save({ immediate: true });
       updateMilestoneBarUI();
-      showToast(`Skipped suggestion "${ms.title}" (rewards & unlocks stay available).`, '🧭', { category: 'system', durationMs: 3200 });
+      showToast(`Skipped suggestion "${ms.title}" (rewards and unlocks stay available).`, '', { category: 'system', durationMs: 3200 });
       return true;
     }
 
@@ -6225,7 +6397,7 @@
           sound.muted = !sound.muted;
           updateAudioButton();
           sound.syncWeatherAmbience(true);
-          showToast(sound.muted ? '🔇 Sound Muted' : '🔊 Sound Enabled', sound.muted ? '🔇' : '🔊', { category: 'system' });
+          showToast(sound.muted ? 'Sound muted' : 'Sound enabled', '', { category: 'system' });
         });
       }
 
@@ -6235,18 +6407,14 @@
           const buildWeatherToast = () => {
             const w = state.getCurrentWeather();
             const timeStr = formatWeatherCountdown(state.weatherTimer);
-            const synProfile = CorePolarSynergy ? CorePolarSynergy.getWeatherSynergyProfile(w.id) : null;
             const activeHsId = state.getActiveHotspotHoleId();
             const hotspotHole = activeHsId !== null ? FISHING_HOLES.find(h => h.id === activeHsId) : null;
-            const surgeNote = hotspotHole && (state.hotspotSurgeTimer || 0) > 0
-              ? ` ⚡${Math.ceil(state.hotspotSurgeTimer)}s`
-              : '';
             const hotspotTxt = hotspotHole
-              ? ` • ★ ${hotspotHole.name} (${Math.ceil(state.hotspotActiveTimer)}s${surgeNote})`
-              : ` • ⏳ Hotspot in ${formatWeatherCountdown(state.hotspotCooldownTimer || 0)}`;
+              ? ` • Hotspot active at ${hotspotHole.name}`
+              : '';
             return {
-              icon: w.icon,
-              text: `${w.name} (${timeStr}) — ${synProfile ? synProfile.badge : w.desc}${hotspotTxt}`
+              icon: '',
+              text: `${w.name} (${timeStr}) — ${w.desc}${hotspotTxt}`
             };
           };
           const initial = buildWeatherToast();
@@ -6259,7 +6427,7 @@
       }
 
       document.getElementById('info-btn').addEventListener('click', () => {
-        showToast('🐧 Tap penguins, rare Shooting Stars & Krill Swarms! Drag menu up to 80% or tap the sky to shrink.', 'ℹ️', { category: 'system', durationMs: 4000 });
+        showToast('Tap penguins, Shooting Stars & Krill Swarms. Drag menu up to 80% or tap the sky to shrink.', '', { category: 'system', durationMs: 4000 });
       });
     }
 
@@ -6277,23 +6445,6 @@
       container.innerHTML = '';
 
       if (state.currentTab === 'penguins') {
-        if (CorePolarSynergy) {
-          const curWeather = state.getCurrentWeather();
-          const synProfile = CorePolarSynergy.getWeatherSynergyProfile(curWeather.id);
-          const activeHsId = state.getActiveHotspotHoleId();
-          const hotspotHole = activeHsId !== null ? FISHING_HOLES.find(h => h.id === activeHsId) : null;
-          const surgeSec = Math.ceil(state.hotspotSurgeTimer || 0);
-          const banner = document.createElement('div');
-          banner.className = 'weather-synergy-banner';
-          banner.innerHTML = `
-            <span>${synProfile.badge}</span>
-            <strong>${hotspotHole
-              ? `★ ${hotspotHole.name} (${Math.ceil(state.hotspotActiveTimer)}s${surgeSec > 0 ? ` ⚡` : ''})`
-              : `⏳ Next Hotspot ${formatWeatherCountdown(state.hotspotCooldownTimer || 0)}`}</strong>
-          `;
-          container.appendChild(banner);
-        }
-
         const totalColonyCount = state.getTotalPenguinCount();
         const colonyCap = state.getColonyCap();
         const remainingCapSlots = state.getRemainingColonySlots();
@@ -6301,16 +6452,12 @@
         capBanner.id = 'colony-cap-banner';
         capBanner.className = `colony-cap-banner ${remainingCapSlots <= 0 ? 'is-full' : ''}`;
         capBanner.innerHTML = `
-          <span>🐧 Colony Cap: <strong>${totalColonyCount} / ${colonyCap}</strong></span>
+          <span>Colony Cap: <strong>${totalColonyCount} / ${colonyCap}</strong></span>
           <span class="colony-cap-hint">${remainingCapSlots <= 0
             ? 'Cap full! Glacier Lv (+5) or Rebirth (+10)'
             : '+5/Glacier Lv • +10/Rebirth'}</span>
         `;
         container.appendChild(capBanner);
-
-        const synWrap = document.createElement('div');
-        synWrap.innerHTML = renderColonySynergiesHtml(state.getColonySynergies());
-        container.appendChild(synWrap.firstElementChild);
 
         PENGUIN_SPECIES.forEach(sp => {
           const pData = state.penguins[sp.id] || { count: 0, level: 1, nextTrait: 'optimistic', traitCounts: {} };
@@ -6362,17 +6509,11 @@
             .filter(([, cnt]) => cnt > 0)
             .map(([tId, cnt]) => {
               const t = getTraitDef(tId);
-              return `<span title="${t.name}: ${t.effectLabel}">${t.icon}×${cnt}</span>`;
+              return `<span title="${t.name}">${t.name}×${cnt}</span>`;
             })
-            .join(' ');
+            .join(' • ');
 
           const levelYield = Math.round(sp.baseYield * (1 + (pData.level - 1) * COLONY_SIZE_BONUS_RATE) * 10) / 10;
-          const spWeatherSyn = CorePolarSynergy
-            ? CorePolarSynergy.getSpeciesSynergy(sp.id, state.getCurrentWeather().id, state.paradeBoostTimer > 0)
-            : { active: false, label: '' };
-          const weatherPillHtml = spWeatherSyn.active
-            ? `<span class="weather-synergy-pill">${spWeatherSyn.label}</span>`
-            : '';
 
           const spriteUrl = getPenguinPortraitDataUrl(sp.id, state.getSpeciesHat(sp.id));
           const avatarInnerHtml = spriteUrl
@@ -6388,20 +6529,19 @@
               <div class="roster-name-row">
                 <span class="roster-name">${sp.name}</span>
                 <span class="roster-level">Lvl ${pData.level}</span>
-                ${weatherPillHtml}
               </div>
               <div class="roster-stat">+${levelYield} fish / dive</div>
               <div class="roster-desc">${sp.desc}</div>
               <div class="trait-row">
                 <span class="trait-pill" style="color: ${nextTrait.color}; border-color: ${nextTrait.color}66;">
-                  Next: ${nextTrait.icon} ${nextTrait.name} (${nextTrait.effectLabel})
+                  Next: ${nextTrait.name}
                 </span>
                 ${squadTraitsHtml ? `<span class="trait-squad-summary">Squad: ${squadTraitsHtml}</span>` : ''}
               </div>
             </div>
             <label class="buy-btn ${canAfford ? '' : 'is-disabled'}" role="button" tabindex="${canAfford ? '0' : '-1'}" aria-disabled="${canAfford ? 'false' : 'true'}" data-ios-haptic-label="${canAfford ? '1' : '0'}">
               <span class="buy-btn-label">${atColonyCap ? 'CAP REACHED' : `RECRUIT +${qty}`}</span>
-              <span class="buy-btn-cost">${atColonyCap ? `Cap ${colonyCap}` : `🐟 ${formatNumber(cost)}`}</span>
+              <span class="buy-btn-cost">${atColonyCap ? `Cap ${colonyCap}` : `${formatNumber(cost)} Fish`}</span>
             </label>
           `;
 
@@ -6409,7 +6549,7 @@
           btn.addEventListener('click', () => {
             const liveRemaining = state.getRemainingColonySlots();
             if (liveRemaining <= 0 || qty <= 0) {
-              showToast(`🐧 Colony Cap (${state.getColonyCap()}) reached! Raise Glacier Level (+5) or Rebirth (+10) to recruit more.`, '🔒', { category: 'system', durationMs: 3400 });
+              showToast(`Colony Cap (${state.getColonyCap()}) reached. Raise Glacier Level or Rebirth to recruit more.`, '', { category: 'system', durationMs: 3400 });
               return;
             }
             const actualQty = Math.min(qty, liveRemaining);
@@ -6432,9 +6572,10 @@
               } else {
                 sound.playChirp();
               }
-              showToast(`Recruited ${nextTrait.icon} ${nextTrait.name} ${sp.name}${actualQty > 1 ? ` (+${actualQty - 1} more)` : ''}!`, '🐧', { category: 'purchase' });
+              showToast(`Recruited ${nextTrait.name} ${sp.name}${actualQty > 1 ? ` (+${actualQty - 1} more)` : ''}.`, '', { category: 'purchase' });
               dailyManager.track('recruits', actualQty);
               checkAchievements();
+              checkLoreUnlocks();
               syncProgressiveTabs(true);
               updateMilestoneBarUI();
               state.save({ immediate: true });
@@ -6538,37 +6679,34 @@
               ? (qty > 1 ? `Tier ${currentLvl} → ${currentLvl + qty} / ${maxLevel}` : `Tier ${currentLvl}/${maxLevel}`)
               : (qty > 1 ? `Tier ${currentLvl} → ${currentLvl + qty}` : `Tier ${currentLvl}`));
 
-          // Live transparent impact badge for every Glacier Tech card
+          // Live impact badge for every Glacier Tech card (without raw player percentage multipliers)
           let impactText = '';
           if (tech.id === 'aurora_coils') {
             const curSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl, state.totalRebirths) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, currentLvl * 0.02))));
-            const attunedSuffix = (state.totalRebirths || 0) >= 10 ? ' (-25% w/ Attunement)' : ' (-20%)';
             if (isMaxed) {
-              impactText = `⚡ MAXED • Aurora every ${formatWeatherCountdown(curSec)}${attunedSuffix}`;
+              impactText = `MAXED • Aurora every ${formatWeatherCountdown(curSec)}`;
             } else {
               const nextSec = CoreEconomy ? CoreEconomy.calculateAuroraIntervalSec(currentLvl + qty, state.totalRebirths) : Math.max(420, Math.round(540 * (1 - Math.min(0.20, (currentLvl + qty) * 0.02))));
               const savedSec = Math.max(0, curSec - nextSec);
-              impactText = `⏱️ ${formatWeatherCountdown(curSec)} → ${formatWeatherCountdown(nextSec)} (-${savedSec}s cooldown)`;
+              impactText = `${formatWeatherCountdown(curSec)} → ${formatWeatherCountdown(nextSec)} (-${savedSec}s cooldown)`;
             }
           } else if (tech.id === 'bioluminescent_krill') {
             const curTap = state.getFishPerClick();
             const nextTap = state.getFishPerClick({ ...state.tech, bioluminescent_krill: currentLvl + qty });
             const tapDelta = Math.max(1, nextTap - curTap);
-            const dpsPctAfter = ((currentLvl + qty) * 0.5).toFixed(1).replace(/\.0$/, '');
-            impactText = `👆 +${formatNumber(tapDelta)} 🐟/tap (Now ${formatNumber(nextTap)} • ${dpsPctAfter}% DPS/tap)`;
+            impactText = `+${formatNumber(tapDelta)} fish/tap (Now ${formatNumber(nextTap)})`;
           } else {
             const nextPreview = computeColonyTechPreview({ ...state.tech, [tech.id]: currentLvl + qty });
             const deltaFpm = Math.max(0, nextPreview.fishPerMin - basePreview.fishPerMin);
-            const deltaPct = basePreview.fishPerMin > 0 ? ((deltaFpm / basePreview.fishPerMin) * 100) : 0;
             if (tech.id === 'thermal_parkas' || tech.id === 'smooth_ice') {
               const tripSaved = Math.max(0, basePreview.avgTripSec - nextPreview.avgTripSec);
               impactText = deltaFpm > 0
-                ? `📈 +${formatNumber(deltaFpm)}/min (+${deltaPct.toFixed(1)}%) • -${tripSaved.toFixed(2)}s trip`
-                : `⚡ Faster colony trips (recruit penguins to measure Fish/min)`;
+                ? `+${formatNumber(deltaFpm)}/min • -${tripSaved.toFixed(2)}s trip`
+                : `Faster colony trips (recruit penguins to measure Fish/min)`;
             } else {
               impactText = deltaFpm > 0
-                ? `📈 +${formatNumber(deltaFpm)} Fish/min (+${deltaPct.toFixed(1)}%)`
-                : `📈 Scales directly with colony output`;
+                ? `+${formatNumber(deltaFpm)} Fish/min`
+                : `Scales with colony output`;
             }
           }
 
@@ -6587,10 +6725,10 @@
               <div class="tech-impact-pill">${impactText}</div>
             </div>
             ${isMaxed
-              ? `<span class="buy-btn is-disabled tech-maxed-btn" aria-disabled="true"><span class="buy-btn-label">MAXED</span><span class="buy-btn-cost">-20% Cap</span></span>`
+              ? `<span class="buy-btn is-disabled tech-maxed-btn" aria-disabled="true"><span class="buy-btn-label">MAXED</span><span class="buy-btn-cost">Tier ${maxLevel}</span></span>`
               : `<label class="buy-btn ${canAfford ? '' : 'is-disabled'}" role="button" tabindex="${canAfford ? '0' : '-1'}" aria-disabled="${canAfford ? 'false' : 'true'}" data-ios-haptic-label="${canAfford ? '1' : '0'}">
                   <span class="buy-btn-label">RESEARCH +${qty}</span>
-                  <span class="buy-btn-cost">🐟 ${formatNumber(cost)}</span>
+                  <span class="buy-btn-cost">${formatNumber(cost)} Fish</span>
                 </label>`
             }
           `;
@@ -6602,9 +6740,10 @@
                 state.fish = Math.max(0, state.fish - cost);
                 state.tech[tech.id] = Math.min(maxLevel, currentLvl + qty);
                 sound.playLevelUp();
-                showToast(`🔬 Researched ${tech.name} Tier ${state.tech[tech.id]}${qty > 1 ? ` (+${qty})` : ''}!`, '🔬', { category: 'purchase' });
+                showToast(`Researched ${tech.name} Tier ${state.tech[tech.id]}${qty > 1 ? ` (+${qty})` : ''}.`, '', { category: 'purchase' });
                 dailyManager.track('tech_upgrades', qty);
                 checkAchievements();
+                checkLoreUnlocks();
                 syncProgressiveTabs(true);
                 updateMilestoneBarUI();
                 state.save({ immediate: true });
@@ -6762,28 +6901,24 @@
           : ((state.totalRebirths || 0) >= minHoleRebirths);
         const activeHotspotIdNow = state.getActiveHotspotHoleId();
 
-        const expansionBonusPct = CoreEconomy && typeof CoreEconomy.calculateExpansionHoleBonusPct === 'function'
-          ? CoreEconomy.calculateExpansionHoleBonusPct(unlockedHoles)
-          : Math.max(0, unlockedHoles - 3) * 5;
-
         const holesCard = document.createElement('div');
         holesCard.id = 'glacier-fishing-holes-card';
         holesCard.className = 'glacier-section-card';
         holesCard.innerHTML = `
           <div class="glacier-card-header">
-            <div class="glacier-card-title">🕳️ Ice Fishing Holes</div>
-            <span class="glacier-holes-pill">${unlockedHoles} / ${maxHoles} Open${expansionBonusPct > 0 ? ` • +${expansionBonusPct}% Catch` : ''}</span>
+            <div class="glacier-card-title">Ice Fishing Holes</div>
+            <span class="glacier-holes-pill">${unlockedHoles} / ${maxHoles} Open</span>
           </div>
           <div class="hole-capacity-row">
-            <span>Diving Capacity: <strong>${totalSlots}/${maxSlots} slots</strong> • Bonus: <strong style="color:#34d399;">+${expansionBonusPct}% Catch</strong></span>
-            <span class="hole-reset-hint">Holes 4–6 add +5% catch each • Resets on Rebirth</span>
+            <span>Diving Capacity: <strong>${totalSlots}/${maxSlots} slots</strong></span>
+            <span class="hole-reset-hint">Resets on Rebirth</span>
           </div>
           <div class="hole-progress-track">
             <div class="hole-progress-fill" style="width: ${slotPct}%"></div>
           </div>
           ${!holesGateOpen ? `
             <div class="prestige-gate-banner" id="fishing-holes-prestige-gate">
-              <span>🔒 Extra Fishing Holes (4–6) unlock after <strong>${minHoleRebirths} Glacial Rebirths</strong>.</span>
+              <span>Extra Fishing Holes (4–6) unlock after <strong>${minHoleRebirths} Glacial Rebirths</strong>.</span>
               <strong>${state.totalRebirths || 0}/${minHoleRebirths}</strong>
             </div>
           ` : ''}
@@ -6798,8 +6933,8 @@
                 <div class="hole-item-row ${isOpen ? 'is-open' : (canBuy ? 'can-afford' : 'is-locked')}">
                   <div class="hole-item-info">
                     <div class="hole-item-name">
-                      <span>${isHotspot ? '⭐' : (isOpen ? '🌊' : '🧊')} ${h.name}</span>
-                      ${isHotspot ? `<span class="weather-synergy-pill">${surgeActive ? '⚡ SURGE' : '★ HOTSPOT'} ${Math.ceil(state.hotspotActiveTimer)}s</span>` : (h.starter ? '<span class="hole-tag starter">Starter</span>' : (isOpen ? '<span class="hole-tag open">Open</span>' : ''))}
+                      <span>${h.name}</span>
+                      ${isHotspot ? `<span class="weather-synergy-pill">${surgeActive ? 'SURGE' : 'HOTSPOT'}</span>` : (h.starter ? '<span class="hole-tag starter">Starter</span>' : (isOpen ? '<span class="hole-tag open">Open</span>' : ''))}
                     </div>
                     <div class="hole-item-desc">${h.desc || 'Glacier diving basin'} • +${h.slots || 10} diving slots</div>
                   </div>
@@ -6992,7 +7127,7 @@
                 if (!item || item.id !== hatId) return;
                 const activeScope = state.wardrobeScope || 'all';
                 if (activeScope !== 'all' && typeof CoreWardrobe.canSpeciesWearHat === 'function' && !CoreWardrobe.canSpeciesWearHat(activeScope, hatId)) {
-                  showToast(`👑 Emperor Penguins keep their native royal crown and cannot equip ${item.name}.`, '👑', { category: 'system', durationMs: 3200 });
+                  showToast(`Emperor Penguins keep their native royal crown and cannot equip ${item.name}.`, '', { category: 'system', durationMs: 3200 });
                   return;
                 }
                 const isOwned = Array.isArray(state.unlockedHats) && state.unlockedHats.includes(hatId);
@@ -7006,7 +7141,7 @@
 
                 if ((state.prestigeShards || 0) < item.costEssence) {
                   if (wardrobePurchaseGuard) wardrobePurchaseGuard.disarm();
-                  showToast(`💎 Need ${item.costEssence.toLocaleString()} Frost Essence for ${item.name} (you have ${(state.prestigeShards || 0).toLocaleString()} 💎).`, '🔒', { category: 'system', durationMs: 3200 });
+                  showToast(`Need ${item.costEssence.toLocaleString()} Frost Essence for ${item.name} (you have ${(state.prestigeShards || 0).toLocaleString()}).`, '', { category: 'system', durationMs: 3200 });
                   updateSheetContent();
                   return;
                 }
@@ -7066,27 +7201,16 @@
 
         const streakCount = dailyManager.streakCount || 0;
         const bestStreak = dailyManager.bestStreak || 0;
-        const permanentBonusPct = dailyManager.permanentFishBonusPct || 0;
-        const permanentBonusText = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
-          ? CoreDaily.formatBonusPct(permanentBonusPct)
-          : Number(permanentBonusPct.toFixed(1)).toString();
         const nextStreakDay = streakCount + 1;
-        const nextDayGainPct = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.getStreakDayBonusGain === 'function')
-          ? CoreDaily.getStreakDayBonusGain(nextStreakDay)
-          : (nextStreakDay <= 30 ? 2 : (nextStreakDay <= 100 ? 1 : 0.5));
-        const nextDayGainText = (typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function')
-          ? CoreDaily.formatBonusPct(nextDayGainPct)
-          : Number(nextDayGainPct.toFixed(1)).toString();
         const totalGoalsCompleted = dailyManager.totalGoalsCompleted || 0;
         const scaleTier = dailyManager.getGoalScaleTier(totalGoalsCompleted);
-        const scaleMultPct = Math.round((dailyManager.getGoalScaleMultiplier(totalGoalsCompleted) - 1) * 100);
         const todaySecured = dailyManager.lastStreakDateKey === dailyManager.dateKey;
 
-        let streakSubtitle = 'Complete goals on consecutive days to earn permanent fish (+2%/d d1–30, +1%/d d31–100, +0.5%/d d101+)!';
+        let streakSubtitle = 'Complete goals on consecutive days to strengthen your colony streak.';
         if (todaySecured) {
-          streakSubtitle = `Today's streak secured ✓ • Day ${nextStreakDay} grants +${nextDayGainText}% permanent fish!`;
+          streakSubtitle = `Today's streak secured • Return tomorrow to reach Day ${nextStreakDay}.`;
         } else if (streakCount > 0) {
-          streakSubtitle = `Claim any goal today to hit Day ${nextStreakDay} & earn +${nextDayGainText}% permanent fish!`;
+          streakSubtitle = `Claim any goal today to reach Day ${nextStreakDay} of your streak.`;
         }
 
         const streakBanner = document.createElement('div');
@@ -7095,18 +7219,17 @@
           <div class="daily-streak-top">
             <div class="daily-streak-title-wrap">
               <div class="daily-streak-count">
-                <span>🔥 ${streakCount > 0 ? `${streakCount}-Day Streak` : 'Daily Streak: 0 Days'}</span>
+                <span>${streakCount > 0 ? `${streakCount}-Day Streak` : 'Daily Streak: 0 Days'}</span>
                 ${todaySecured ? '<span class="daily-tier-pill" style="color:#6ee7b7;border-color:rgba(52,211,153,0.45);background:rgba(16,185,129,0.18);">Secured Today ✓</span>' : ''}
               </div>
               <div class="daily-streak-sub">${streakSubtitle}</div>
             </div>
-            <div class="daily-streak-bonus-pill">+${permanentBonusText}%<br><span style="font-size:9px;opacity:0.9;">Permanent Fish</span></div>
+            <div class="daily-streak-bonus-pill">${streakCount}d<br><span style="font-size:9px;opacity:0.9;">Active Streak</span></div>
           </div>
           <div class="daily-streak-meta-row">
-            <span class="daily-meta-chip">🏆 Best: ${bestStreak}d</span>
-            <span class="daily-meta-chip">📈 Goal Tier ${scaleTier} (+${scaleMultPct}% scale)</span>
-            <span class="daily-meta-chip">🎯 ${totalGoalsCompleted} Done</span>
-            <span class="daily-meta-chip">✨ Next: +${nextDayGainText}%/d</span>
+            <span class="daily-meta-chip">Best: ${bestStreak}d</span>
+            <span class="daily-meta-chip">Goal Tier ${scaleTier}</span>
+            <span class="daily-meta-chip">${totalGoalsCompleted} Done</span>
           </div>
         `;
         container.appendChild(streakBanner);
@@ -7236,45 +7359,46 @@
           `;
         }).join('');
 
+        const evolutionTier = Math.floor((state.totalRebirths || 0) / 3) + 1;
         const prestigeBox = document.createElement('div');
         prestigeBox.className = 'prestige-box';
         prestigeBox.innerHTML = `
           <div class="prestige-shard-icon" aria-hidden="true">💎</div>
           <div class="prestige-title">Glacial Rebirth</div>
           <p style="font-size: 12px; color: #cbd5e1; line-height: 1.4;">
-            Shatter the current ice shelf into celestial Frost Essence (+2% permanent production each). Every Rebirth unlocks permanent Milestone bonuses, and every 3 Rebirths adds +2% permanent colony speed!
+            Shatter the current ice shelf into celestial Frost Essence for permanent colony strength. Every Rebirth advances your Milestone Ladder, and every 3 Rebirths raises your permanent Evolution Tier.
           </p>
           <div class="rebirth-evolution-box">
             <div class="rebirth-evo-header">
-              <span>⚡ Rebirth Evolution</span>
-              <strong>+${rebirthSpeedBonusPct}% Colony Speed</strong>
+              <span>Rebirth Evolution</span>
+              <strong>Tier ${evolutionTier}</strong>
             </div>
             <div class="rebirth-evo-sub">
               ${nextSpeedMilestone
-                ? `Completed ${state.totalRebirths || 0} Rebirth${(state.totalRebirths || 0) === 1 ? '' : 's'} • Next +2% permanent speed at Rebirth #${nextSpeedMilestone}`
-                : `MAX EVOLUTION REACHED (+100% permanent collection speed)!`}
+                ? `Completed ${state.totalRebirths || 0} Rebirth${(state.totalRebirths || 0) === 1 ? '' : 's'} • Next evolution tier at Rebirth #${nextSpeedMilestone}`
+                : `Max Evolution Tier reached (${state.totalRebirths || 0} Rebirths completed).`}
             </div>
-            ${(masteryFishPct > 0 || essenceYieldPct > 0 || xpBonusPct > 0) ? `
+            ${(rbFx.unlockedCount || 0) > 0 ? `
               <div class="rebirth-evo-sub" style="margin-top: 4px; color: #a7f3d0;">
-                🏔️ Active Milestones: ${masteryFishPct > 0 ? `+${masteryFishPct}% All Fish` : ''}${xpBonusPct > 0 ? ` • +${xpBonusPct}% Glacier XP` : ''}${essenceYieldPct > 0 ? ` • +${essenceYieldPct}% Essence Yield` : ''}
+                ${rbFx.unlockedCount} Rebirth Milestone${rbFx.unlockedCount === 1 ? '' : 's'} active
               </div>
             ` : ''}
           </div>
           <div style="background: rgba(251, 191, 36, 0.12); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 12px; padding: 10px; text-align: left; font-size: 11px; line-height: 1.4; color: #fde68a;">
-            🛡️ <strong>Perk Preservation Rule:</strong>
+            <strong>Perk Preservation Rule:</strong>
             All perks, Ice Castle tiers/palettes, extra fishing holes, and Colony Wardrobe hats reset upon Rebirth <strong>except Legendary &amp; Mythic perks</strong> and <strong>Rebirth Milestones</strong>, which stay active forever.
             <div style="margin-top: 4px; font-weight: 700; color: #ffffff;">
               Currently Preserved: ${preservedCount} Legendary/Mythic Perk${preservedCount === 1 ? '' : 's'}
             </div>
           </div>
           <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px;">
-            <div style="font-size: 11px; color: #cbd5e1;">Current Frost Essence (+2% each)</div>
-            <div class="prestige-stat-val">${state.prestigeShards} 💎 (+${currentMultiplierPct}% Fish/min)</div>
+            <div style="font-size: 11px; color: #cbd5e1;">Current Frost Essence</div>
+            <div class="prestige-stat-val">${state.prestigeShards} Frost Essence</div>
           </div>
           <div style="background: rgba(0,0,0,0.28); border-radius: 12px; padding: 10px;">
-            <div style="font-size: 11px; color: #cbd5e1;">New Essence Gained on Rebirth${essenceYieldPct > 0 ? ` (+${essenceYieldPct}% Milestone Yield)` : ''}</div>
-            <div style="font-size: 20px; font-weight: 800; color: #c084fc;">+${pendingShards} 💎 (+${nextMultiplierPct}% Boost)</div>
-            <div style="font-size: 11px; color: #cbd5e1; margin-top: 4px;">Run Fish: ${formatNumber(state.runFish || 0)} • Next +1 💎 at ${formatNumber(nextShardThreshold)}</div>
+            <div style="font-size: 11px; color: #cbd5e1;">New Essence Gained on Rebirth</div>
+            <div style="font-size: 20px; font-weight: 800; color: #c084fc;">+${pendingShards} Frost Essence</div>
+            <div style="font-size: 11px; color: #cbd5e1; margin-top: 4px;">Run Fish: ${formatNumber(state.runFish || 0)} • Next +1 Essence at ${formatNumber(nextShardThreshold)}</div>
           </div>
           <label class="prestige-btn ${pendingShards > 0 ? '' : 'is-disabled'}" role="button" tabindex="${pendingShards > 0 ? '0' : '-1'}" aria-disabled="${pendingShards > 0 ? 'false' : 'true'}" data-ios-haptic-label="${pendingShards > 0 ? '1' : '0'}" id="rebirth-action-btn" data-milestone-target="prestige-rebirth-btn">
             ${pendingShards > 0 ? 'REBIRTH WITH ESSENCE' : 'EARN MORE RUN FISH'}
@@ -7282,7 +7406,7 @@
           ${allRebirthMilestones.length > 0 ? `
             <div class="rebirth-milestones-card" id="rebirth-milestones-card">
               <div class="rebirth-ms-header">
-                <span class="rebirth-ms-title">🏔️ Rebirth Milestone Ladder</span>
+                <span class="rebirth-ms-title">Rebirth Milestone Ladder</span>
                 <span class="rebirth-ms-progress-pill">${rbFx.unlockedCount || 0} / ${allRebirthMilestones.length} Unlocked</span>
               </div>
               <div class="rebirth-ms-list">
@@ -7362,15 +7486,12 @@
           }).join('') + `</div>`;
         }
 
-        const glacierTotalMult = CoreEconomy && typeof CoreEconomy.calculateGlacierLevelMultiplier === 'function'
-          ? CoreEconomy.calculateGlacierLevelMultiplier(state.glacierLevel, GLACIER_LEVEL_BONUS_RATE)
-          : (1 + Math.max(0, state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE);
-        const glacierBonusPctText = formatPct((glacierTotalMult - 1) * 100);
+        const glacierTierNum = Math.floor(state.glacierLevel / 25) + 1;
         const speciesBreakdown = state.getSpeciesFishPerMinuteBreakdown();
         const speciesChartRowsHtml = speciesBreakdown.map(row => `
           <div class="species-chart-row">
             <div class="species-chart-meta">
-              <span>${row.avatar} ${row.name} <span style="opacity:0.65;">(×${row.count})</span></span>
+              <span>${row.name} <span style="opacity:0.65;">(×${row.count})</span></span>
               <span class="species-chart-val">+${formatNumber(Math.round(row.fishPerMin))}/min • ${Math.round(row.sharePct)}%</span>
             </div>
             <div class="species-chart-bar-bg">
@@ -7383,7 +7504,7 @@
           <!-- Hero Overview -->
           <div class="stats-hero-card">
             <div>
-              <div class="stats-hero-title">🏆 Empire Dossier</div>
+              <div class="stats-hero-title">Empire Dossier</div>
               <div class="stats-hero-rank">${rankTitle}</div>
             </div>
             <div class="stats-playtime-badge">
@@ -7396,8 +7517,8 @@
           <div class="stat-section-title">Glacier Level &amp; XP</div>
           <div class="stats-level-card">
             <div class="stats-level-top">
-              <div class="stats-level-title">🧊 Glacier Level <span id="stats-glacier-level">${state.glacierLevel}</span></div>
-              <div class="stats-level-bonus-pill" id="stats-level-bonus">+${glacierBonusPctText}% Production</div>
+              <div class="stats-level-title">Glacier Level <span id="stats-glacier-level">${state.glacierLevel}</span></div>
+              <div class="stats-level-bonus-pill" id="stats-level-bonus">Tier ${glacierTierNum}</div>
             </div>
             <div class="progress-bar-bg" style="height: 8px;">
               <div class="progress-bar-fill" id="stats-glacier-level-fill" style="width: ${xpPct}%;"></div>
@@ -7501,43 +7622,46 @@
             </div>
           </div>
 
-          <!-- Multiplier Breakdown -->
-          <div class="stat-section-title">Active Multipliers</div>
-          <div class="stats-grid">
+          <!-- Perk Bonus Multipliers Breakdown (Aurora Perks only; player multipliers hidden) -->
+          <div class="stat-section-title">Perk Bonus Multipliers</div>
+          <div class="stats-grid" id="stats-perk-multipliers-grid">
             <div class="stat-card">
-              <div class="stat-card-header">💎 Frost Bonus</div>
-              <div class="stat-card-val" style="color: #c084fc;">+${CoreEconomy ? CoreEconomy.formatPrestigeBonusPct(state.prestigeShards) : Number((state.prestigeShards * 2).toFixed(2))}%</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-card-header">⚡ Rebirth Evolution</div>
-              <div class="stat-card-val" style="color: #7dd3fc;">+${CoreEconomy && typeof CoreEconomy.calculateRebirthSpeedBonusPct === 'function' ? CoreEconomy.calculateRebirthSpeedBonusPct(state.totalRebirths) : Math.min(100, Math.floor((state.totalRebirths || 0) / 3) * 2)}% Speed</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-card-header">🧊 Glacier Level Bonus</div>
-              <div class="stat-card-val" style="color: #38bdf8;">+${glacierBonusPctText}%</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-card-header">🕳️ Expansion Holes</div>
-              <div class="stat-card-val" style="color: #34d399;">+${CoreEconomy && typeof CoreEconomy.calculateExpansionHoleBonusPct === 'function' ? CoreEconomy.calculateExpansionHoleBonusPct(state.fishingHolesUnlocked) : Math.max(0, (state.fishingHolesUnlocked || 3) - 3) * 5}% Catch</div>
-            </div>
-            <div class="stat-card">
-              <div class="stat-card-header">🎣 Catch Multiplier</div>
+              <div class="stat-card-header">Perk Catch Bonus</div>
               <div class="stat-card-val" style="color: #34d399;">+${Math.round((state.perkCatchMult - 1) * 100)}%</div>
             </div>
             <div class="stat-card">
-              <div class="stat-card-header">⚡ Waddle Speed</div>
+              <div class="stat-card-header">Perk Waddle Speed</div>
               <div class="stat-card-val" style="color: #fbbf24;">+${Math.round((state.perkWalkSpeedMult - 1) * 100)}%</div>
             </div>
             <div class="stat-card">
-              <div class="stat-card-header">🔥 Daily Streak Bonus</div>
-              <div class="stat-card-val" style="color: #fde68a;">+${(typeof CoreDaily !== 'undefined' && CoreDaily && typeof CoreDaily.formatBonusPct === 'function') ? CoreDaily.formatBonusPct(dailyManager.permanentFishBonusPct || 0) : Number((dailyManager.permanentFishBonusPct || 0).toFixed(1))}% (${dailyManager.streakCount || 0}d)</div>
+              <div class="stat-card-header">Perk Slide Speed</div>
+              <div class="stat-card-val" style="color: #38bdf8;">+${Math.round((state.perkSlideSpeedMult - 1) * 100)}%</div>
             </div>
             <div class="stat-card">
-              <div class="stat-card-header">${state.getCurrentWeather().icon} Polar Weather</div>
-              <div class="stat-card-val" style="color: ${state.getCurrentWeather().badgeColor};">${state.getCurrentWeather().name}${state.getWeatherYieldMultiplier() > 1 ? ' (+20%)' : ''}</div>
+              <div class="stat-card-header">Perk Dive Speed</div>
+              <div class="stat-card-val" style="color: #7dd3fc;">+${Math.round((state.perkDiveSpeedMult - 1) * 100)}%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-header">Perk Tap Bonus</div>
+              <div class="stat-card-val" style="color: #c084fc;">+${Math.round((state.perkTapMult - 1) * 100)}%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-header">Polar Weather</div>
+              <div class="stat-card-val" style="color: ${state.getCurrentWeather().badgeColor};">${state.getCurrentWeather().name}</div>
             </div>
           </div>
         `;
+
+        const synergyToggleBtn = statsContainer.querySelector('#synergy-collapse-toggle');
+        const synergyCardBox = statsContainer.querySelector('#colony-synergies-card');
+        if (synergyToggleBtn && synergyCardBox) {
+          synergyToggleBtn.addEventListener('click', () => {
+            state.synergiesExpanded = !Boolean(state.synergiesExpanded);
+            synergyCardBox.classList.toggle('is-collapsed', !state.synergiesExpanded);
+            synergyToggleBtn.setAttribute('aria-expanded', state.synergiesExpanded ? 'true' : 'false');
+            state.save({ routine: true });
+          });
+        }
 
         // Collected Aurora Perks Section
         const perksSection = document.createElement('div');
@@ -7673,23 +7797,30 @@
         achievementsSection.innerHTML = achHtml;
         statsContainer.appendChild(achievementsSection);
 
-        // Glacial Lore Chronicles Archive Section
-        const loreSection = document.createElement('div');
-        loreSection.style.display = 'flex';
-        loreSection.style.flexDirection = 'column';
-        loreSection.style.gap = '8px';
+        container.appendChild(statsContainer);
+
+      } else if (state.currentTab === 'lore') {
+        const loreWrap = document.createElement('div');
+        loreWrap.className = 'lore-tab-container';
+        loreWrap.id = 'lore-tab-container';
 
         const unlockedLoreCount = GLACIAL_LORE_CHRONICLES.filter(entry => entry.check(state)).length;
         const totalLoreCount = GLACIAL_LORE_CHRONICLES.length;
+        const lorePct = totalLoreCount > 0 ? Math.round((unlockedLoreCount / totalLoreCount) * 100) : 0;
 
         let loreHtml = `
-          <div class="stat-section-header-row" style="margin-top: 10px;">
-            <div>
-              <div class="stat-section-title" style="margin: 0;">📜 Glacial Lore Archive (${unlockedLoreCount} / ${totalLoreCount})</div>
-              <div class="stat-section-subtitle">Official records & chronicles of the Antarctic Expedition.</div>
+          <div class="lore-hero-card">
+            <div class="stat-section-header-row">
+              <div>
+                <div class="stat-section-title" style="margin: 0;">Glacial Lore Archive (${unlockedLoreCount} / ${totalLoreCount})</div>
+                <div class="stat-section-subtitle">Official chronicles and field records of the Antarctic Expedition.</div>
+              </div>
+              <div class="achievements-pct-pill" style="color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.15);">
+                ${unlockedLoreCount === totalLoreCount ? 'Complete Archive' : `${lorePct}% Uncovered`}
+              </div>
             </div>
-            <div class="achievements-pct-pill" style="color: #38bdf8; border-color: rgba(56,189,248,0.4); background: rgba(56,189,248,0.15);">
-              ${unlockedLoreCount === totalLoreCount ? 'All Chapters Unlocked' : `${unlockedLoreCount} Chapters Discovered`}
+            <div class="progress-bar-bg" style="height: 6px; margin-top: 10px;">
+              <div class="progress-bar-fill" style="width: ${lorePct}%; background: linear-gradient(90deg, #38bdf8, #818cf8);"></div>
             </div>
           </div>
           <div class="lore-stat-list">
@@ -7699,9 +7830,8 @@
           const isUnlocked = entry.check(state);
           if (isUnlocked) {
             loreHtml += `
-              <div class="lore-card unlocked">
+              <div class="lore-card unlocked" data-lore-id="${entry.id}">
                 <div class="lore-card-header">
-                  <div class="lore-icon-box">${entry.icon}</div>
                   <div class="lore-meta">
                     <div class="lore-title-row">
                       <span class="lore-chapter-tag">${entry.chapter}</span>
@@ -7716,13 +7846,12 @@
             `;
           } else {
             loreHtml += `
-              <div class="lore-card locked">
+              <div class="lore-card locked" data-lore-id="${entry.id}">
                 <div class="lore-card-header">
-                  <div class="lore-icon-box">🔒</div>
                   <div class="lore-meta">
                     <div class="lore-title-row">
                       <span class="lore-chapter-tag" style="color: #94a3b8;">${entry.chapter}</span>
-                      <span class="lore-lock-status locked">🔒 ENCRYPTED</span>
+                      <span class="lore-lock-status locked">ENCRYPTED</span>
                     </div>
                     <div class="lore-title" style="color: #94a3b8;">${entry.title}</div>
                     <div class="lore-req-hint">Requirement: ${entry.reqText}</div>
@@ -7734,10 +7863,8 @@
         });
 
         loreHtml += `</div>`;
-        loreSection.innerHTML = loreHtml;
-        statsContainer.appendChild(loreSection);
-
-        container.appendChild(statsContainer);
+        loreWrap.innerHTML = loreHtml;
+        container.appendChild(loreWrap);
 
       } else if (state.currentTab === 'log') {
         const logWrap = document.createElement('div');
@@ -8038,7 +8165,7 @@
             <div class="a11y-diag-grid">
               <div class="a11y-diag-chip">
                 <span class="a11y-diag-label">App Build</span>
-                <span class="a11y-diag-val">v${LATEST_FEATURE_RELEASE ? LATEST_FEATURE_RELEASE.version : '2.8.5'} (Schema v${CoreSave ? CoreSave.CURRENT_SAVE_VERSION : 6})</span>
+                <span class="a11y-diag-val">v${(typeof APP_VERSION === 'string' && APP_VERSION) ? APP_VERSION : '2.8.6'} (Schema v${CoreSave ? CoreSave.CURRENT_SAVE_VERSION : 6})</span>
               </div>
               <div class="a11y-diag-chip">
                 <span class="a11y-diag-label">Viewport &amp; DPR</span>
@@ -8085,7 +8212,7 @@
             sound.syncWeatherAmbience(true);
             sound.syncIosHapticDomState();
             state.save();
-            showToast(sound.muted ? '🔇 Sound Muted' : '🔊 Sound Enabled', sound.muted ? '🔇' : '🔊', { category: 'system' });
+            showToast(sound.muted ? 'Sound muted' : 'Sound enabled', '', { category: 'system' });
             updateSheetContent();
           });
         }
@@ -8123,9 +8250,9 @@
             applyAccessibilityPreferences();
             state.save({ immediate: true });
             const msg = state.accessibility.reducedMotion === 'on'
-              ? '🧘 Reduced Motion set to Always On.'
-              : (state.accessibility.reducedMotion === 'off' ? '✨ Full Motion enabled.' : '📱 Reduced Motion set to Follow System.');
-            showToast(msg, '♿', { category: 'system' });
+              ? 'Reduced Motion set to Always On.'
+              : (state.accessibility.reducedMotion === 'off' ? 'Full Motion enabled.' : 'Reduced Motion set to Follow System.');
+            showToast(msg, '', { category: 'system' });
             announceToScreenReader(msg);
             updateSheetContent();
           });
@@ -8139,8 +8266,8 @@
             state.accessibility.highContrast = !state.accessibility.highContrast;
             applyAccessibilityPreferences();
             state.save({ immediate: true });
-            const msg = state.accessibility.highContrast ? '🌗 High Contrast UI enabled.' : '🌗 Standard contrast restored.';
-            showToast(msg, '♿', { category: 'system' });
+            const msg = state.accessibility.highContrast ? 'High Contrast UI enabled.' : 'Standard contrast restored.';
+            showToast(msg, '', { category: 'system' });
             announceToScreenReader(msg);
             updateSheetContent();
           });
@@ -8154,8 +8281,8 @@
             state.accessibility.largeText = !state.accessibility.largeText;
             applyAccessibilityPreferences();
             state.save({ immediate: true });
-            const msg = state.accessibility.largeText ? '🔎 Larger Text mode enabled.' : '🔎 Standard text size restored.';
-            showToast(msg, '♿', { category: 'system' });
+            const msg = state.accessibility.largeText ? 'Larger Text mode enabled.' : 'Standard text size restored.';
+            showToast(msg, '', { category: 'system' });
             announceToScreenReader(msg);
             updateSheetContent();
           });
@@ -8170,9 +8297,9 @@
             state.save();
             if (sound.hapticsEnabled) {
               sound.triggerHaptic('penguin_tap');
-              showToast('📳 Haptic Feedback Enabled', '📳', { category: 'system' });
+              showToast('Haptic feedback enabled.', '', { category: 'system' });
             } else {
-              showToast('📴 Haptic Feedback Disabled', '📴', { category: 'system' });
+              showToast('Haptic feedback disabled.', '', { category: 'system' });
             }
             updateSheetContent();
           });
@@ -8183,12 +8310,12 @@
           testBtn.addEventListener('click', () => {
             sound.init();
             if (!sound.isActive()) {
-              showToast('🔇 Enable Sound Engine (unmute & volume > 0%) to feel haptics', '🔇', { category: 'system' });
+              showToast('Enable Sound Engine (unmute and volume above 0%) to feel haptics.', '', { category: 'system' });
               return;
             }
             sound.playChirp();
             sound.triggerHaptic('collect');
-            showToast(sound.hapticsEnabled ? '📳 Haptic & Audio pulse triggered!' : '🔊 Audio played (Haptics turned Off)', '✨', { category: 'system' });
+            showToast(sound.hapticsEnabled ? 'Haptic and audio pulse triggered.' : 'Audio played (haptics turned off).', '', { category: 'system' });
           });
         }
 
@@ -8200,9 +8327,9 @@
             state.save();
             showToast(
               state.disableRoutineToasts
-                ? '🎯 Routine toasts hidden — Goals & Weather alerts stay on.'
-                : '🔔 All in-game toast banners enabled.',
-              state.disableRoutineToasts ? '🎯' : '🔔',
+                ? 'Routine toasts hidden — Goals and Weather alerts stay on.'
+                : 'All in-game toast banners enabled.',
+              '',
               { category: 'system' }
             );
             updateSheetContent();
@@ -8218,9 +8345,9 @@
             state.save({ immediate: true });
             showToast(
               state.showAllTabs
-                ? '👁️ All menu tabs visible (unlock & cost rules unchanged).'
-                : '🧭 Progressive tab reveal active.',
-              state.showAllTabs ? '👁️' : '🧭',
+                ? 'All menu tabs visible (unlock and cost rules unchanged).'
+                : 'Progressive tab reveal active.',
+              '',
               { category: 'system' }
             );
             updateSheetContent();
@@ -8235,7 +8362,7 @@
             state.currentShownMilestoneId = null;
             updateMilestoneBarUI();
             state.save({ immediate: true });
-            showToast('🔄 Restored all skipped milestone suggestions.', '🧭', { category: 'system' });
+            showToast('Restored all skipped milestone suggestions.', '', { category: 'system' });
             updateSheetContent();
           });
         }
@@ -8292,10 +8419,7 @@
         if (reqTextEl) reqTextEl.textContent = `${formatNumber(state.levelFish)} / ${formatNumber(req)} XP`;
         if (fillEl) fillEl.style.width = `${pct}%`;
         if (bonusEl) {
-          const totalGlacierMult = CoreEconomy && typeof CoreEconomy.calculateGlacierLevelMultiplier === 'function'
-            ? CoreEconomy.calculateGlacierLevelMultiplier(state.glacierLevel, GLACIER_LEVEL_BONUS_RATE)
-            : (1 + Math.max(0, state.glacierLevel - 1) * GLACIER_LEVEL_BONUS_RATE);
-          bonusEl.textContent = `+${formatPct((totalGlacierMult - 1) * 100)}% Production`;
+          bonusEl.textContent = `Tier ${Math.floor(state.glacierLevel / 25) + 1}`;
         }
         if (remEl) remEl.textContent = `${pctRounded}% (${formatNumber(remaining)} to next)`;
       }
@@ -8306,7 +8430,7 @@
       const weatherLabelEl = document.getElementById('weather-label');
       if (weatherPill && weatherIconEl && weatherLabelEl) {
         weatherIconEl.textContent = w.icon;
-        weatherLabelEl.textContent = w.id === 'blizzard' ? 'Blizzard +20%' : w.name;
+        weatherLabelEl.textContent = w.name;
         weatherPill.classList.toggle('weather-blizzard', w.id === 'blizzard');
       }
 
@@ -8357,6 +8481,11 @@
       const rebirthModal = document.getElementById('rebirth-confirm-modal');
       if (rebirthModal && rebirthModal.style.display === 'flex') {
         closeRebirthConfirmModal();
+        return true;
+      }
+      const lorePopupModal = document.getElementById('lore-popup-modal');
+      if (lorePopupModal && lorePopupModal.style.display === 'flex') {
+        closeLorePopupModal(true);
         return true;
       }
       const whatsNewModal = document.getElementById('whats-new-modal');
@@ -8470,6 +8599,11 @@
       dailyManager.checkDailyReset();
       syncActivePenguins();
       checkAchievements();
+      if (state._seedLoreSilentlyOnInit) {
+        checkLoreUnlocks({ silent: true });
+        state._seedLoreSilentlyOnInit = false;
+        state.save({ immediate: true });
+      }
       syncProgressiveTabs(false);
       updateMilestoneBarUI();
       updateSheetContent();
@@ -8498,6 +8632,8 @@
               } else if (dismissBtn && typeof dismissBtn.focus === 'function') {
                 try { dismissBtn.focus({ preventScroll: true }); } catch (_) {}
               }
+            } else {
+              drainPendingLorePopups();
             }
           }
         },
@@ -8512,9 +8648,9 @@
           }
         },
         {
-          version: (typeof LATEST_FEATURE_RELEASE !== 'undefined' && LATEST_FEATURE_RELEASE)
-            ? LATEST_FEATURE_RELEASE.version
-            : undefined
+          version: (typeof APP_VERSION === 'string' && APP_VERSION)
+            ? APP_VERSION
+            : '2.8.6'
         }
       );
 

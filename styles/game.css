@@ -1310,5 +1310,212 @@ html.a11y-large-text .rebirth-evo-header {
   color: #f8fafc;
 }
 
+/* Clean iconless toast alignment (Update 2.8.6) */
+#toast-icon:empty {
+  display: none;
+}
+
+/* Collapsible Colony Synergies Card (Stats Tab Only) */
+.synergy-toggle-btn {
+  width: 100%;
+  min-height: 48px;
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.synergy-toggle-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.synergy-chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  color: #bae6fd;
+  font-size: 12px;
+  font-weight: 800;
+  transition: transform 0.2s ease;
+}
+
+.synergy-card-box.is-collapsed .synergy-grid {
+  display: none;
+}
+
+.synergy-card-box.is-collapsed .synergy-chevron {
+  transform: rotate(-90deg);
+}
+
+.synergy-card-box:not(.is-collapsed) .synergy-grid {
+  margin-top: 8px;
+}
+
+/* Dedicated Lore Tab */
+.lore-tab-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+}
+
+.lore-hero-card {
+  background: linear-gradient(135deg, rgba(14, 38, 76, 0.92), rgba(30, 27, 75, 0.88));
+  border: 1px solid rgba(125, 211, 252, 0.36);
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lore-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.lore-hero-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #f0f9ff;
+}
+
+.lore-hero-sub {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+/* Lore Chronicle Progression Pop-up Modal */
+#lore-popup-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 196;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(2, 8, 22, 0.82);
+  backdrop-filter: blur(8px);
+}
+
+.lore-popup-card {
+  width: 100%;
+  max-width: 390px;
+  background: linear-gradient(165deg, #0b2244 0%, #091731 60%, #151436 100%);
+  border: 1.5px solid rgba(125, 211, 252, 0.52);
+  border-radius: 22px;
+  padding: 20px 18px 18px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.lore-popup-badge {
+  align-self: flex-start;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #bae6fd;
+  background: rgba(56, 189, 248, 0.18);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.lore-popup-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.25;
+}
+
+.lore-popup-date {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.lore-popup-excerpt {
+  background: rgba(3, 12, 28, 0.66);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-left: 3px solid #38bdf8;
+  border-radius: 12px;
+  padding: 12px 13px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e2e8f0;
+  font-style: italic;
+}
+
+.lore-popup-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.lore-popup-secondary-btn,
+.lore-popup-primary-btn {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 10px 12px;
+}
+
+.lore-popup-secondary-btn {
+  background: rgba(15, 36, 68, 0.85);
+  border: 1px solid rgba(125, 211, 252, 0.45);
+  color: #e0f2fe;
+}
+
+.lore-popup-primary-btn {
+  background: linear-gradient(135deg, #0284c7, #6366f1);
+  border: 1px solid rgba(186, 230, 253, 0.55);
+  color: #ffffff;
+}
+
+html.a11y-high-contrast .lore-popup-card {
+  background: #020617;
+  border: 2px solid #7dd3fc;
+}
+
+html.a11y-high-contrast .lore-popup-excerpt {
+  background: #0b1120;
+  color: #ffffff;
+  border-color: #94a3b8;
+}
+
+html.a11y-large-text .lore-popup-excerpt {
+  font-size: 14.5px;
+}
+
 
 

@@ -989,14 +989,14 @@ test('SoundEngine: cutscene mode, species calls with rate limiting, castle upgra
 });
 
 test('MilestoneEngine: deterministic priority scoring, stickiness, Castle-before-Rebirth, permanent vs run scope, skip, and visibility-only showAllTabs', () => {
-  // Fresh colony starts with only 3 starter tabs; showAllTabs reveals all 8 (visibility only)
+  // Fresh colony starts with 4 starter tabs (including dedicated Lore tab); showAllTabs reveals all 9 (visibility only)
   const fresh = {
     fish: 0, runFish: 0, lifetimeFish: 0, glacierLevel: 1, iglooTier: 0, fishingHolesUnlocked: 3,
     totalRebirths: 0, prestigeShards: 0, penguins: { adelie: { count: 1 } }, tech: {}, showAllTabs: false
   };
-  assert.deepEqual(MilestoneEngine.evaluateUnlockedTabs(fresh), ['penguins', 'stats', 'settings']);
-  assert.equal(MilestoneEngine.getVisibleTabs({ ...fresh, showAllTabs: true }).length, 8);
-  assert.equal(MilestoneEngine.evaluateUnlockedTabs({ ...fresh, showAllTabs: true }).length, 3);
+  assert.deepEqual(MilestoneEngine.evaluateUnlockedTabs(fresh), ['penguins', 'lore', 'stats', 'settings']);
+  assert.equal(MilestoneEngine.getVisibleTabs({ ...fresh, showAllTabs: true }).length, 9);
+  assert.equal(MilestoneEngine.evaluateUnlockedTabs({ ...fresh, showAllTabs: true }).length, 4);
 
   // Deterministic scoring: Castle Tier 1 (65K) outranks First Rebirth (150K) on Run 1 BEFORE Tier 1 is built
   const beforeCastle = {
@@ -1523,15 +1523,17 @@ test('Integration invariants: viewport zoom policy, modular CSS, offline PWA cac
   assert.match(gameCss, /min-height:\s*48px/);
   assert.match(gameCss, /\.rebirth-milestones-card/);
 
-  // Version 2.8.5 consistency across HTML, GameData, Service Worker, Android Gradle, and README
+  // Version 2.8.6 consistency across HTML, GameData, Service Worker, Android Gradle, and README
+  // Quiet patch release: APP_VERSION is 2.8.6 while LATEST_FEATURE_RELEASE stays at 2.8.5 (not shown in update alert)
   const gradleKts = fs.readFileSync(path.join(ROOT, 'app/build.gradle.kts'), 'utf8');
   const readmeMd = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
-  assert.match(html, /id="splash-version-label"[^>]*>v2\.8\.5</);
+  assert.match(html, /id="splash-version-label"[^>]*>v2\.8\.6</);
+  assert.equal(GameData.APP_VERSION, '2.8.6');
   assert.equal(GameData.LATEST_FEATURE_RELEASE.version, '2.8.5');
-  assert.match(sw, /penguin-glacial-empire-v285/);
-  assert.match(gradleKts, /versionName\s*=\s*"2\.8\.5"/);
-  assert.match(gradleKts, /versionCode\s*=\s*21/);
-  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.8\.5\)/);
+  assert.match(sw, /penguin-glacial-empire-v286/);
+  assert.match(gradleKts, /versionName\s*=\s*"2\.8\.6"/);
+  assert.match(gradleKts, /versionCode\s*=\s*22/);
+  assert.match(readmeMd, /Penguin Glacial Empire \(v2\.8\.6\)/);
   assert.doesNotMatch(html, /FORCED PENALTY/);
   assert.doesNotMatch(html, /executeWorstChoicePenalty/);
   assert.match(html, /function executeRandomAutoPick\(\)/);
@@ -1800,9 +1802,9 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   const inlineScript = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   vm.runInContext(inlineScript, ctx, { filename: 'index.html' });
 
-  // Splash started and updates version to v2.8.5
+  // Splash started and updates version to v2.8.6
   assert.equal(rafs.length >= 2, true, 'Expected splash and gameLoop rAF callbacks');
-  assert.equal(getEl('splash-version-label').textContent, 'v2.8.5');
+  assert.equal(getEl('splash-version-label').textContent, 'v2.8.6');
 
   // Complete splash screen
   const splashRaf = rafs[0];
@@ -2051,7 +2053,7 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
     openRebirthConfirmModal();
   `, ctx);
   assert.equal(getEl('rebirth-confirm-modal').style.display, 'flex');
-  assert.match(getEl('rebirth-confirm-essence-val').textContent, /^\+\d+ 💎$/);
+  assert.match(getEl('rebirth-confirm-essence-val').textContent, /^\+\d+ Frost Essence$/);
   assert.equal(sandbox.handleAndroidBackButton(), true);
   assert.equal(getEl('rebirth-confirm-modal').style.display, 'none');
 
@@ -2108,7 +2110,7 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.match(v28Checks.techHtml, /tech-impact-pill/);
   assert.match(v28Checks.glacier28Html, /Construction Blueprint/);
   assert.match(v28Checks.glacier28Html, /25% Ice Quarry/);
-  assert.match(v28Checks.glacier28Html, /\+15% Catch/);
+  assert.doesNotMatch(v28Checks.glacier28Html, /\+15% Catch/);
 
   // Update 2.8.5 runtime checks: Rebirth Milestone Ladder UI, head-start on Rebirth, Accessibility toggles & Device Health card
   const v285Checks = vm.runInContext(`
@@ -2157,5 +2159,131 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.equal(v285Checks.rootClasses.largeText, true);
   assert.match(v285Checks.settingsHtml, /Accessibility &amp; Comfort/);
   assert.match(v285Checks.settingsHtml, /Device &amp; Accessibility Health/);
+  assert.match(v285Checks.settingsHtml, /v2\.8\.6/);
   assert.match(v285Checks.settingsHtml, /Schema v6/);
+
+  // Update 2.8.6 runtime checks: Welcome Back copy, collapsible Synergies in Stats only, hidden Hotspot timers,
+  // hidden player multipliers (with Synergy + Perk multipliers visible), dedicated Lore tab & pop-ups,
+  // exponential Bonus Goal scaling, emoji-minimized toasts, and quiet 2.8.6 update alert exclusion
+  const v286Checks = vm.runInContext(`
+    // 1. Welcome Back modal: "Fish Banked" only + away time only below
+    state.lastOfflineBreakdownMeta = { rawElapsedSec: 3665, effectiveSec: 3665, capped: false };
+    state.pendingOfflineFish = 0;
+    showOfflineModal(12500, { allowUnderSplash: true });
+    const offlineBreakdownHtml = document.getElementById('offline-breakdown-box').innerHTML;
+    const offlineFishText = document.getElementById('offline-fish-val').textContent;
+    document.getElementById('offline-modal').style.display = 'none';
+    state.pendingOfflineFish = 0;
+
+    // 2. Penguins tab has NO synergies and NO hotspot countdown
+    state.currentTab = 'penguins';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const penguins286Html = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    // 3. Stats tab has collapsible Colony Synergies (collapsed by default) + Perk Bonus Multipliers, NO Lore, NO raw player multipliers
+    state.synergiesExpanded = false;
+    state.perkCatchMult = 1.45;
+    state.currentTab = 'stats';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const stats286Html = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    // 4. Dedicated Lore tab with 15 chapters + progression pop-up once per unlock
+    state.currentTab = 'lore';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const loreTabHtml = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    state.seenLoreIds = ['lore_prologue'];
+    pendingLorePopups = [];
+    document.getElementById('lore-popup-modal').style.display = 'none';
+    state.penguins.adelie.count = 10;
+    const newlyUnlockedLore = checkLoreUnlocks();
+    const loreModalVisible = document.getElementById('lore-popup-modal').style.display === 'flex';
+    const lorePopupTitle = document.getElementById('lore-popup-title').textContent;
+    closeLorePopupModal(false);
+    const secondLoreCheck = checkLoreUnlocks();
+
+    // 5. Glacier tab active hotspot badge has NO seconds countdown
+    state.hotspotHoleId = 1;
+    state.hotspotActiveTimer = 24;
+    state.currentTab = 'glacier';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const glacierWrap286 = document.getElementById('sheet-content-container').children[0];
+    const glacier286Html = (glacierWrap286 && glacierWrap286.children ? glacierWrap286.children : []).map(c => c.innerHTML).join('\\n');
+
+    // 6. Quiet 2.8.6 release: if player already saw 2.8.5, What's New must NOT pop up
+    state.lastSeenFeatureReleaseId = LATEST_FEATURE_RELEASE.id;
+    const whatsNewShownFor286 = maybeShowWhatsNewModal(false);
+
+    // 7. Exponential Bonus Goal scaling (both fish and action goals)
+    const sampleFishTpl = { id: 'bonus_fish_test', title: 'Fish Surge', desc: 'Collect 1,000 fish', type: 'collect_fish', target: 1000, rewardType: 'fish', rewardAmount: 300, rewardLabel: '+300 Fish', icon: '' };
+    const sampleTapTpl = { id: 'bonus_tap_test', title: 'Tap Frenzy', desc: 'Tap 25 times', type: 'taps', target: 25, rewardType: 'fish', rewardAmount: 300, rewardLabel: '+300 Fish', icon: '' };
+    const bonusFish1 = dailyManager.scaleObjectiveTemplate(sampleFishTpl, 0, { isBonus: true, bonusStep: 0 });
+    const bonusTap1 = dailyManager.scaleObjectiveTemplate(sampleTapTpl, 0, { isBonus: true, bonusStep: 0 });
+    const bonusFish5 = dailyManager.scaleObjectiveTemplate(sampleFishTpl, 4, { isBonus: true, bonusStep: 4 });
+    const bonusTap5 = dailyManager.scaleObjectiveTemplate(sampleTapTpl, 4, { isBonus: true, bonusStep: 4 });
+    const bonusFish13 = dailyManager.scaleObjectiveTemplate(sampleFishTpl, 12, { isBonus: true, bonusStep: 12 });
+    const bonusTap13 = dailyManager.scaleObjectiveTemplate(sampleTapTpl, 12, { isBonus: true, bonusStep: 12 });
+
+    // 8. Toast defaults to iconless (no emojis)
+    showToast('Clean toast message');
+    const toastIconVal = document.getElementById('toast-icon').textContent;
+
+    ({
+      offlineBreakdownHtml,
+      offlineFishText,
+      penguins286Html,
+      stats286Html,
+      loreTabHtml,
+      loreCount: GLACIAL_LORE_CHRONICLES.length,
+      newlyUnlockedLoreCount: newlyUnlockedLore.length,
+      loreModalVisible,
+      lorePopupTitle,
+      secondLoreCheckCount: secondLoreCheck.length,
+      glacier286Html,
+      whatsNewShownFor286,
+      bonusFish1Target: bonusFish1.target,
+      bonusFish5Target: bonusFish5.target,
+      bonusFish13Target: bonusFish13.target,
+      bonusTap1Target: bonusTap1.target,
+      bonusTap5Target: bonusTap5.target,
+      bonusTap13Target: bonusTap13.target,
+      toastIconVal
+    });
+  `, ctx);
+
+  assert.match(html, /id="offline-rate-caption"[^>]*>Fish Banked<\/div>/);
+  assert.match(v286Checks.offlineFishText, /^\+12\.5K Fish$/);
+  assert.match(v286Checks.offlineBreakdownHtml, /Time Away/);
+  assert.match(v286Checks.offlineBreakdownHtml, /1h 1m/);
+  assert.doesNotMatch(v286Checks.offlineBreakdownHtml, /Base Colony|Glacial Rebirth|Daily Streak|35%/);
+
+  assert.doesNotMatch(v286Checks.penguins286Html, /Colony Synergies|Next Hotspot|Hotspot in|weather-synergy-banner/);
+  assert.match(v286Checks.stats286Html, /id="colony-synergies-card"/);
+  assert.match(v286Checks.stats286Html, /is-collapsed/);
+  assert.match(v286Checks.stats286Html, /id="synergy-collapse-toggle"/);
+  assert.match(v286Checks.stats286Html, /Perk Bonus Multipliers/);
+  assert.match(v286Checks.stats286Html, /\+45%/);
+  assert.doesNotMatch(v286Checks.stats286Html, /Frost Bonus|Glacier Level Bonus|Daily Streak Bonus|Glacial Lore Archive/);
+
+  assert.equal(v286Checks.loreCount, 15);
+  assert.match(v286Checks.loreTabHtml, /Glacial Lore Archive/);
+  assert.ok(v286Checks.newlyUnlockedLoreCount >= 1);
+  assert.equal(v286Checks.loreModalVisible, true);
+  assert.ok(v286Checks.lorePopupTitle.length > 0);
+  assert.equal(v286Checks.secondLoreCheckCount, 0, 'Already-seen lore chapters must not re-trigger pop-up');
+
+  assert.match(v286Checks.glacier286Html, /HOTSPOT/);
+  assert.doesNotMatch(v286Checks.glacier286Html, /HOTSPOT \d+s|SURGE \d+s/);
+
+  assert.equal(v286Checks.whatsNewShownFor286, false, 'Patch 2.8.6 must NOT trigger What\'s New for 2.8.5 players');
+  assert.ok(v286Checks.bonusFish5Target > v286Checks.bonusFish1Target * 10, 'Bonus fish goals must grow exponentially');
+  assert.ok(v286Checks.bonusFish13Target > v286Checks.bonusFish5Target * 50, 'High bonus fish goals must scale steeply');
+  assert.ok(v286Checks.bonusTap5Target > v286Checks.bonusTap1Target * 4, 'Bonus action goals must grow exponentially');
+  assert.ok(v286Checks.bonusTap13Target > v286Checks.bonusTap5Target * 10, 'Bonus action goals must not be capped at 5x');
+  assert.equal(v286Checks.toastIconVal, '');
 });
+

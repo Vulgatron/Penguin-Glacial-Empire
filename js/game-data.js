@@ -92,7 +92,7 @@
   const WEATHER_TYPES = [
     { id: 'clear', name: 'Clear', icon: '☀️', yieldMult: 1.0, snowFactor: 0.1, windFactor: 0.25, fogFactor: 0.0, badgeColor: '#38bdf8', desc: 'Crisp polar skies with clear visibility.' },
     { id: 'light_snow', name: 'Light Snow', icon: '❄️', yieldMult: 1.0, snowFactor: 0.42, windFactor: 0.75, fogFactor: 0.08, badgeColor: '#93c5fd', desc: 'Gentle Antarctic snowfall drifting across the shelf.' },
-    { id: 'blizzard', name: 'Blizzard', icon: '🌨️', yieldMult: 1.20, snowFactor: 1.0, windFactor: 3.4, fogFactor: 1.0, badgeColor: '#c084fc', desc: 'Heavy whiteout storm decreases visibility, +20% Fish Yield!' }
+    { id: 'blizzard', name: 'Blizzard', icon: '🌨️', yieldMult: 1.20, snowFactor: 1.0, windFactor: 3.4, fogFactor: 1.0, badgeColor: '#c084fc', desc: 'Heavy whiteout storm sweeps across the ice shelf with surging polar currents.' }
   ];
 
   function getTraitDef(traitId) {
@@ -214,12 +214,15 @@
     ]
   };
 
+  // Current app build version (quiet patch updates increment APP_VERSION without adding to APP_FEATURE_RELEASES)
+  const APP_VERSION = '2.8.6';
+
   // Ordered newest-first; contains only the current update notice so launch alerts stay focused
   const APP_FEATURE_RELEASES = [
     {
       id: '2026-11-update-v285',
       version: '2.8.5',
-      title: 'Update 2.8.5 — Road to 10/10',
+      title: 'Update 2.8.5',
       subtitle: 'Permanent Glacial Rebirth Milestone Ladder, smoother late-game Glacier Level progression, full WCAG AA & TalkBack accessibility upgrades, and hardened Android verification!',
       features: [
         {
@@ -305,7 +308,7 @@
       id: 'thermal_parkas',
       name: 'Thermal Insulation',
       icon: '🧥',
-      desc: 'Colony waddles +15% faster per level',
+      desc: 'Insulated parkas help the colony waddle faster across freezing ice.',
       baseCost: 50,
       costMult: 1.35,
       effect: 0.15
@@ -314,7 +317,7 @@
       id: 'reinforced_line',
       name: 'Reinforced Fishing Lines',
       icon: '🎣',
-      desc: 'Catch capacity +25% per level',
+      desc: 'Stronger braided lines expand catch haul capacity on every dive.',
       baseCost: 200,
       costMult: 1.4,
       effect: 0.25
@@ -323,7 +326,7 @@
       id: 'smooth_ice',
       name: 'Smooth Ice Polishing',
       icon: '⛸️',
-      desc: 'Slide velocity & frequency +30% per level',
+      desc: 'Mirror-glazed tracks boost belly-slide velocity and glide frequency.',
       baseCost: 1000,
       costMult: 1.45,
       effect: 0.30
@@ -332,7 +335,7 @@
       id: 'bioluminescent_krill',
       name: 'Bioluminescent Krill',
       icon: '🦐',
-      desc: 'Tap yield +50% & adds +0.5% colony DPS per tap per level',
+      desc: 'Glowing krill lures amplify tap catches and scale alongside your colony.',
       baseCost: 5000,
       costMult: 1.5,
       effect: 0.50
@@ -341,7 +344,7 @@
       id: 'cryo_storage',
       name: 'Sub-Zero Cryo Storage',
       icon: '❄️',
-      desc: 'Depot banking bonus +20% per level',
+      desc: 'Deep-freeze vaults preserve richer catches at the colony depot.',
       baseCost: 25000,
       costMult: 1.6,
       effect: 0.20
@@ -350,7 +353,7 @@
       id: 'aurora_coils',
       name: 'Aurora Resonance Coils',
       icon: '🌌',
-      desc: 'Aurora Blessing cooldown -2% per level (max -20% at Tier 10)',
+      desc: 'Harmonic ice coils shorten the wait between Aurora Blessings (max Tier 10).',
       baseCost: 100000,
       costMult: 1.7,
       effect: 0.02,
@@ -637,49 +640,145 @@
       title: 'The Scouts of Adélie Bay',
       date: 'Expedition Log 14',
       icon: '🐧',
-      reqText: 'Collect 1,000 Lifetime Fish',
-      check: (s) => (s.lifetimeFish || 0) >= 1000,
-      text: 'With swift flippers carving trails through freezing seafoam, the brave Adélie Scouts ventured beyond the safety of the colony shore. They mapped the three abyssal ice holes whose currents pulse with shimmering Arctic Herring and silver cod.'
+      reqText: 'Grow to 5 penguins or collect 250 Lifetime Fish',
+      check: (s) => {
+        const count = s && s.penguins ? Object.values(s.penguins).reduce((sum, p) => sum + ((p && p.count) || 0), 0) : 0;
+        return count >= 5 || (s.lifetimeFish || 0) >= 250;
+      },
+      text: 'With swift flippers carving trails through freezing seafoam, the brave Adélie Scouts ventured beyond the safety of the colony shore. They mapped the three starter ice holes whose currents pulse with shimmering Antarctic silverfish and bright shoals of krill.'
     },
     {
       id: 'lore_ch2',
       chapter: 'Chapter II',
-      title: 'The Blue Ice Racers',
-      date: 'Expedition Log 48',
-      icon: '🛷',
-      reqText: 'Collect 25,000 Lifetime Fish',
-      check: (s) => (s.lifetimeFish || 0) >= 25000,
-      text: 'The sleek Gentoo discoverers uncovered a sacred art: frictionless belly-sliding across the polished blue ice sheets. Gliding at breakneck velocity, they deliver fresh catches to the depot in record time, cheering through the sub-zero blizzards.'
+      title: 'Sparks of Cryo Science',
+      date: 'Expedition Log 29',
+      icon: '🔬',
+      reqText: 'Research your first Glacier Tech upgrade',
+      check: (s) => {
+        const techSum = s && s.tech ? Object.values(s.tech).reduce((sum, v) => sum + (Number(v) || 0), 0) : 0;
+        return techSum >= 1;
+      },
+      text: 'Inside a wind-sheltered cavern behind the depot, colony tinkers braided frost-proof fishing twine and stitched insulated parkas from molted down. Survival had turned to ingenuity: the ice shelf was no longer an obstacle, but a workshop.'
     },
     {
       id: 'lore_ch3',
       chapter: 'Chapter III',
-      title: 'Depths of the Chinstrap Trench',
-      date: 'Expedition Log 112',
-      icon: '🤿',
-      reqText: 'Collect 500,000 Lifetime Fish',
-      check: (s) => (s.lifetimeFish || 0) >= 500000,
-      text: 'Plunging beneath the pressure of the abyssal thermoclines, the hardy Chinstrap Divers reached depths unseen by daylight. In the deep trenches, they unearthed bioluminescent krill blooms and primal ice relics humming with ancient energy.'
+      title: 'The Blue Ice Racers',
+      date: 'Expedition Log 48',
+      icon: '🛷',
+      reqText: 'Recruit a Gentoo Skater or collect 5,000 Lifetime Fish',
+      check: (s) => Boolean((s.penguins && s.penguins.gentoo && s.penguins.gentoo.count >= 1) || (s.lifetimeFish || 0) >= 5000),
+      text: 'The sleek Gentoo newcomers revealed an exhilarating craft: frictionless belly-sliding across the polished blue ice sheets. Gliding at breakneck velocity, they turned distant fishing basins into express lanes back to the glowing depot.'
     },
     {
       id: 'lore_ch4',
       chapter: 'Chapter IV',
-      title: 'Crown of the Emperor',
-      date: 'Expedition Log 260',
-      icon: '👑',
-      reqText: 'Collect 10,000,000 Lifetime Fish',
-      check: (s) => (s.lifetimeFish || 0) >= 10000000,
-      text: 'Adorned in majestic golden plumage, the Emperor Monarch stepped onto the high glacier pinnacle. With a resonant, booming call that shook the snowdrifts, an aura of sovereign discipline swept through the ranks, supercharging the entire colony.'
+      title: 'Lanterns Along the Shelf',
+      date: 'Expedition Log 76',
+      icon: '🏮',
+      reqText: 'Reach Glacier Level 3 or upgrade your Igloo',
+      check: (s) => (s.glacierLevel || 1) >= 3 || (s.iglooTier || 0) >= 1,
+      text: 'As the twilight horizon lengthened, scouts planted amber frost-lanterns along the snow footpaths. Each warm beacon marked a new border of the expanding shelf, guiding returning divers safely home through swirling katabatic gusts.'
     },
     {
       id: 'lore_ch5',
       chapter: 'Chapter V',
+      title: 'Depths of the Chinstrap Trench',
+      date: 'Expedition Log 112',
+      icon: '🤿',
+      reqText: 'Recruit a Chinstrap Diver or collect 50,000 Lifetime Fish',
+      check: (s) => Boolean((s.penguins && s.penguins.chinstrap && s.penguins.chinstrap.count >= 1) || (s.lifetimeFish || 0) >= 50000),
+      text: 'Plunging beneath the crushing silence of the abyssal thermoclines, the fearless Chinstrap Divers reached caverns untouched by polar sunlight. Below the pack ice they discovered luminous krill gardens and crystalline currents humming with ancient warmth.'
+    },
+    {
+      id: 'lore_ch6',
+      chapter: 'Chapter VI',
+      title: 'Whispers of the Aurora',
+      date: 'Expedition Log 158',
+      icon: '✨',
+      reqText: 'Claim your first Aurora Blessing',
+      check: (s) => (s.totalAuroraBlessingsClaimed || 0) >= 1,
+      text: 'One starless night, the emerald curtains above folded downward until snow crystals chimed like glass bells. Those standing beneath the ribbons felt an unmistakable surge of clarity—proof that the polar sky itself was watching the colony rise.'
+    },
+    {
+      id: 'lore_ch7',
+      chapter: 'Chapter VII',
+      title: 'Crown of the Emperor',
+      date: 'Expedition Log 210',
+      icon: '👑',
+      reqText: 'Recruit an Emperor Monarch or collect 250,000 Lifetime Fish',
+      check: (s) => Boolean((s.penguins && s.penguins.emperor && s.penguins.emperor.count >= 1) || (s.lifetimeFish || 0) >= 250000),
+      text: 'Adorned in radiant golden plumage, the first Emperor Monarch ascended the northern ridge. A single resonant call rolled across the drifts, rallying every scout, skater, and diver into a unified glacial order.'
+    },
+    {
+      id: 'lore_ch8',
+      chapter: 'Chapter VIII',
+      title: 'Citadel of Eternal Ice',
+      date: 'Expedition Log 275',
+      icon: '🏰',
+      reqText: 'Upgrade to Castle Tier 2 or reach Glacier Level 8',
+      check: (s) => (s.iglooTier || 0) >= 2 || (s.glacierLevel || 1) >= 8,
+      text: 'What began as a humble dome of packed snow now towered in carved glacial arches and vaulted ice battlements. Travelers across the frozen sea could spot the citadel spires shimmering against the stars from leagues away.'
+    },
+    {
+      id: 'lore_ch9',
+      chapter: 'Chapter IX',
+      title: 'March of the Polar Parade',
+      date: 'Expedition Log 340',
+      icon: '🎺',
+      reqText: 'Witness a Penguin Parade, catch 3 Sky Events, or collect 1M Lifetime Fish',
+      check: (s) => (s.paradesWitnessed || 0) >= 1 || (s.skyEventsCaught || 0) >= 3 || (s.lifetimeFish || 0) >= 1000000,
+      text: 'Whenever shooting stars streak across the polar zenith or the grand horn sounds from the keep, the entire colony drops its buckets and marches in jubilant formation. Even the fiercest whiteout pauses to witness the joy of the tundra.'
+    },
+    {
+      id: 'lore_ch10',
+      chapter: 'Chapter X',
       title: 'Cybernetic Polar Renaissance',
-      date: 'Chronicle of the Future',
+      date: 'Expedition Log 420',
       icon: '🤖',
+      reqText: 'Recruit a Cyber/Mecha Penguin',
+      check: (s) => Boolean(s.penguins && s.penguins.cyber && s.penguins.cyber.count >= 1),
+      text: 'Blending cryo-engineering with auroral optics, the colony unveiled its boldest marvel: the Cyber/Mecha Penguin. Guided by sub-zero sonar visors and compact ice thrusters, they charted depths previously thought unreachable.'
+    },
+    {
+      id: 'lore_ch11',
+      chapter: 'Chapter XI',
+      title: 'The First Shattering',
+      date: 'Age of Rebirth — Cycle I',
+      icon: '💎',
       reqText: 'Perform 1 Glacial Rebirth',
       check: (s) => (s.totalRebirths || 0) >= 1,
-      text: 'Fusing eternal frost essence with superconductive auroral photonics, the colony engineered the Cyber Mecha-Penguins. Equipped with cryo-thrusters and sub-atomic sonar visors, the empire now rules the glacial expanse for all eternity.'
+      text: 'To grow beyond the limits of a single shelf, the colony invoked the Rite of Glacial Rebirth. As the old ice cracked and dissolved into pure Frost Essence, a star-crowned monument rose from the bedrock—carrying the memory of every catch into the new dawn.'
+    },
+    {
+      id: 'lore_ch12',
+      chapter: 'Chapter XII',
+      title: 'Momentum of the Poles',
+      date: 'Age of Rebirth — Cycle III',
+      icon: '⚡',
+      reqText: 'Perform 3 Glacial Rebirths',
+      check: (s) => (s.totalRebirths || 0) >= 3,
+      text: 'With each turning of the frozen cycle, the colony rebuilt faster and sharper than before. Instinct hardened into mastery: veterans knew every slipstream by heart, and young scouts arrived already moving with practiced grace.'
+    },
+    {
+      id: 'lore_ch13',
+      chapter: 'Chapter XIII',
+      title: 'The Outer Shelf Basins',
+      date: 'Age of Rebirth — Cycle V',
+      icon: '🕳️',
+      reqText: 'Perform 5 Glacial Rebirths or carve a 4th Fishing Hole',
+      check: (s) => (s.totalRebirths || 0) >= 5 || (s.fishingHolesUnlocked || 3) >= 4,
+      text: 'Beyond the starter coves lay the ancient outer shelves—thick blue plates sealing vast subterranean fisheries. Armed with five cycles of accumulated wisdom, colony carvers cracked open the Western, Eastern, and Abyssal basins.'
+    },
+    {
+      id: 'lore_ch14',
+      chapter: 'Chapter XIV',
+      title: 'Sovereigns of the Endless Aurora',
+      date: 'Chronicle of Eternity',
+      icon: '🌌',
+      reqText: 'Perform 10 Glacial Rebirths or collect 100M Lifetime Fish',
+      check: (s) => (s.totalRebirths || 0) >= 10 || (s.lifetimeFish || 0) >= 100000000,
+      text: 'Across ten reborn ages, the Aurora itself bent into harmony with the spires of the empire. No longer mere survivors of the frost, the penguins stood as timeless custodians of the southern crown—their chronicle etched forever in starlight and ice.'
     }
   ];
 
@@ -711,17 +810,18 @@
 
   function getColonyRank(lifetimeFish) {
     const val = Number(lifetimeFish) || 0;
-    if (val >= 1000000000) return '🌌 Cosmic Glacial Sovereign';
-    if (val >= 100000000) return '👑 Grand Emperor of Antarctica';
-    if (val >= 10000000) return '🔱 Sub-Zero Archon';
-    if (val >= 1000000) return '🏔️ Glacier Baron';
-    if (val >= 100000) return '🤿 Master Ice Fisher';
-    if (val >= 10000) return '🧊 Tundra Expeditionist';
-    if (val >= 1000) return '🐧 Colony Organizer';
-    return '❄️ Frosty Apprentice';
+    if (val >= 1000000000) return 'Cosmic Glacial Sovereign';
+    if (val >= 100000000) return 'Grand Emperor of Antarctica';
+    if (val >= 10000000) return 'Sub-Zero Archon';
+    if (val >= 1000000) return 'Glacier Baron';
+    if (val >= 100000) return 'Master Ice Fisher';
+    if (val >= 10000) return 'Tundra Expeditionist';
+    if (val >= 1000) return 'Colony Organizer';
+    return 'Frosty Apprentice';
   }
 
   return {
+    APP_VERSION,
     PENGUIN_SPECIES,
     PENGUIN_TRAITS,
     WEATHER_CYCLE_SECONDS,

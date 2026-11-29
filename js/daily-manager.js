@@ -32,13 +32,21 @@
     }
 
     _getState() {
-      if (typeof this._deps.getState === 'function') return this._deps.getState();
-      return typeof globalThis !== 'undefined' ? globalThis.state : null;
+      try {
+        if (typeof this._deps.getState === 'function') return this._deps.getState();
+        return typeof globalThis !== 'undefined' ? globalThis.state : null;
+      } catch (_) {
+        return null;
+      }
     }
 
     _getSound() {
-      if (typeof this._deps.getSound === 'function') return this._deps.getSound();
-      return typeof globalThis !== 'undefined' ? globalThis.sound : null;
+      try {
+        if (typeof this._deps.getSound === 'function') return this._deps.getSound();
+        return typeof globalThis !== 'undefined' ? globalThis.sound : null;
+      } catch (_) {
+        return null;
+      }
     }
 
     _showToast(msg, icon, opts) {
@@ -190,15 +198,31 @@
     scaleObjectiveTemplate(template, completedCount = this.totalGoalsCompleted, options = {}) {
       const completed = Math.max(0, Number(completedCount) || 0);
       const tier = this.getGoalScaleTier(completed);
+      const isBonus = Boolean(options.isBonus);
+      const bonusStep = isBonus ? Math.max(0, Math.floor(Number(options.bonusStep) || 0)) : 0;
+      const st = this._getState();
+      const liveDps = (st && Number.isFinite(st.dps) && st.dps > 0) ? st.dps : 0;
 
       const fishTargetMult = 1 + completed * 0.25 + Math.pow(completed, 1.25) * 0.08;
       const actionTargetMult = 1 + Math.min(4.0, completed * 0.12);
       const rewardFishMult = 1 + completed * 0.30 + Math.pow(completed, 1.25) * 0.10;
 
+      // Exponential growth for Bonus Goals so players cannot blaze to Bonus #20+ in 15 minutes
+      const bonusFishExpMult = isBonus ? Math.pow(2.35, bonusStep) : 1;
+      const bonusActionExpMult = isBonus ? Math.pow(1.5, bonusStep) : 1;
+      const bonusRewardExpMult = isBonus ? Math.pow(1.55, bonusStep) : 1;
+
       let scaledTarget = template.target;
       if (template.type === 'collect_fish' || template.type === 'blizzard_fish') {
-        const raw = template.target * fishTargetMult;
-        const step = raw >= 20000 ? 500 : (raw >= 5000 ? 100 : 50);
+        const templateRaw = template.target * fishTargetMult * bonusFishExpMult;
+        const dpsFloor = (isBonus && liveDps > 0)
+          ? (liveDps * 40 * Math.pow(1.65, bonusStep))
+          : 0;
+        const raw = Math.min(1e15, Math.max(templateRaw, dpsFloor));
+        const step = raw >= 10000000 ? 100000
+          : (raw >= 1000000 ? 10000
+            : (raw >= 100000 ? 1000
+              : (raw >= 20000 ? 500 : (raw >= 5000 ? 100 : 50))));
         scaledTarget = Math.max(template.target, Math.round(raw / step) * step);
       } else if (
         template.type === 'taps' ||
@@ -206,9 +230,14 @@
         template.type === 'dives' ||
         template.type === 'slides'
       ) {
-        scaledTarget = Math.max(template.target, Math.round(template.target * actionTargetMult));
+        scaledTarget = Math.min(
+          1e9,
+          Math.max(template.target, Math.round(template.target * actionTargetMult * bonusActionExpMult))
+        );
       } else if (template.type === 'recruits' || template.type === 'tech_upgrades') {
-        scaledTarget = Math.min(template.target + 8, template.target + Math.floor(completed / 4));
+        scaledTarget = isBonus
+          ? Math.min(1000, Math.max(template.target, Math.round(template.target * Math.pow(1.35, bonusStep))))
+          : Math.min(template.target + 8, template.target + Math.floor(completed / 4));
       } else if (template.type === 'aurora') {
         scaledTarget = Math.min(5, template.target + Math.floor(completed / 8));
       }
@@ -216,13 +245,20 @@
       let scaledRewardAmount = template.rewardAmount;
       let rewardLabel = template.rewardLabel;
       if (template.rewardType === 'fish') {
-        const rawReward = template.rewardAmount * rewardFishMult;
-        const rStep = rawReward >= 10000 ? 250 : (rawReward >= 2000 ? 50 : 25);
+        const rawRewardBase = template.rewardAmount * rewardFishMult * bonusRewardExpMult;
+        const dpsRewardFloor = (isBonus && liveDps > 0)
+          ? (liveDps * 25 * Math.pow(1.25, bonusStep))
+          : 0;
+        const rawReward = Math.min(1e15, Math.max(rawRewardBase, dpsRewardFloor));
+        const rStep = rawReward >= 1000000 ? 10000
+          : (rawReward >= 100000 ? 1000
+            : (rawReward >= 10000 ? 250 : (rawReward >= 2000 ? 50 : 25)));
         scaledRewardAmount = Math.max(template.rewardAmount, Math.round(rawReward / rStep) * rStep);
-        rewardLabel = `+${this.formatGoalCount(scaledRewardAmount)} 🐟 Fish`;
+        rewardLabel = `+${this.formatGoalCount(scaledRewardAmount)} Fish`;
       } else if (template.rewardType === 'shards') {
-        scaledRewardAmount = Math.min(5, template.rewardAmount + Math.floor(completed / 6));
-        rewardLabel = `+${scaledRewardAmount} 💎 Frost Essence`;
+        const bonusShards = isBonus ? Math.floor(bonusStep / 4) : 0;
+        scaledRewardAmount = Math.min(10, template.rewardAmount + Math.floor(completed / 6) + bonusShards);
+        rewardLabel = `+${scaledRewardAmount} Frost Essence`;
       }
 
       const desc = this.formatObjectiveDesc(template.type, scaledTarget, template.desc);
@@ -236,7 +272,8 @@
         rewardAmount: scaledRewardAmount,
         rewardLabel,
         scaleTier: tier,
-        isBonus: Boolean(options.isBonus),
+        bonusLevel: isBonus ? (bonusStep + 1) : 0,
+        isBonus,
         progress: 0,
         claimed: false
       };
@@ -317,11 +354,13 @@
       const seed = this.hashDateKey(`${this.dateKey}_bonus_${this.dailyBonusCleared}_${this.totalGoalsCompleted}`);
       const rng = this.createSeededRng(seed);
       const picked = pool[Math.floor(rng() * pool.length)] || pool[0];
-      const bonusNum = (this.dailyBonusCleared || 0) + 1;
+      const bonusStep = Math.max(0, Math.floor(Number(this.dailyBonusCleared) || 0));
+      const bonusNum = bonusStep + 1;
       return this.scaleObjectiveTemplate(picked, this.totalGoalsCompleted, {
         id: `bonus_${this.dateKey}_${bonusNum}_${this.totalGoalsCompleted}`,
         title: `${picked.title} (Bonus #${bonusNum})`,
-        isBonus: true
+        isBonus: true,
+        bonusStep
       });
     }
 
@@ -347,7 +386,7 @@
             this._updateSheetContent();
           }
         }
-        this._showToast('📅 Daily Goals refreshed for the new day!', '🎯', {
+        this._showToast('Daily Goals refreshed for the new day!', '', {
           category: 'goal',
           onClick: () => this._openDailyTab(),
           durationMs: 4200
@@ -371,7 +410,7 @@
             obj.progress = Math.min(obj.target, obj.progress + amount);
             updated = true;
             if (obj.progress >= obj.target) {
-              this._showToast(`🎯 Objective Ready: "${obj.title}"!`, '🎁', {
+              this._showToast(`Objective Ready: "${obj.title}"`, '', {
                 category: 'goal',
                 onClick: () => this._openDailyTab(),
                 durationMs: 4500
@@ -418,10 +457,10 @@
           this.streakCount = (this.streakCount || 0) + 1;
           const bonusGain = this.streakCount <= 30 ? 2 : (this.streakCount <= 100 ? 1 : 0.5);
           this.permanentFishBonusPct = Math.round(((this.permanentFishBonusPct || 0) + bonusGain) * 10) / 10;
-          streakToast = `🔥 ${this.streakCount}-Day Streak! +${bonusGain}% Permanent Fish Bonus (+${this.permanentFishBonusPct}% total)!`;
+          streakToast = `${this.streakCount}-Day Streak! Daily colony momentum increased.`;
         } else {
           this.streakCount = 1;
-          streakToast = '🔥 1-Day Streak started! Complete a goal tomorrow for +2% Permanent Fish!';
+          streakToast = '1-Day Streak started! Complete a goal tomorrow to keep your streak growing.';
         }
         this.lastStreakDateKey = cycleKey;
         if (this.streakCount > (this.bestStreak || 0)) {
@@ -451,7 +490,7 @@
           if (typeof st.calculateDPS === 'function') st.calculateDPS();
           if (typeof st.save === 'function') st.save({ immediate: true });
         }
-        this._showToast(streakToast || `🎁 Claimed ${obj.rewardLabel}!`, '🎁', { category: 'goal' });
+        this._showToast(streakToast || `Claimed ${obj.rewardLabel}!`, '', { category: 'goal' });
         this._updateSheetContent();
         this._updateHUD();
       }
@@ -494,10 +533,10 @@
           if (typeof st.save === 'function') st.save();
         }
         const parts = [];
-        if (totalFish > 0) parts.push(`+${this.formatGoalCount(totalFish)} 🐟`);
-        if (totalShards > 0) parts.push(`+${totalShards} 💎`);
-        const summary = `🎁 Claimed ${claimedCount} Goals (${parts.join(' & ')})!`;
-        this._showToast(streakMsg ? `${summary} ${streakMsg}` : summary, '🎁', { category: 'goal', durationMs: 3800 });
+        if (totalFish > 0) parts.push(`+${this.formatGoalCount(totalFish)} Fish`);
+        if (totalShards > 0) parts.push(`+${totalShards} Frost Essence`);
+        const summary = `Claimed ${claimedCount} Goals (${parts.join(' & ')})`;
+        this._showToast(streakMsg ? `${summary}. ${streakMsg}` : `${summary}!`, '', { category: 'goal', durationMs: 3800 });
         this._updateSheetContent();
         this._updateHUD();
       }

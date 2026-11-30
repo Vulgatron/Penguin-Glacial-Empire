@@ -289,7 +289,7 @@
       for (const p of src.collectedPerks) {
         if (!isPlainObject(p) || typeof p.id !== 'string' || !p.id.trim()) continue;
         const id = p.id.slice(0, 60);
-        const rarity = ['common', 'rare', 'legendary', 'mythic'].includes(p.rarity) ? p.rarity : 'common';
+        const rarity = ['trivial', 'common', 'rare', 'legendary', 'mythic'].includes(p.rarity) ? p.rarity : 'common';
         const isCapped = rarity === 'legendary' || rarity === 'mythic';
         const maxPerkCount = isCapped ? 1 : 10000;
         const rawCount = safeInt(p.count, 1, 1, 10000);
@@ -479,7 +479,12 @@
         clickMult: safeNum(src.clickMult, 1.0, 0.5, 1e6),
         diveSpeedMult: safeNum(src.diveSpeedMult, 1.0, 0.5, 1e6),
         emperorBoost: safeNum(src.emperorBoost, 0, 0, 1e4),
+        frenzyTimer: safeNum(src.frenzyTimer, 0, 0, 3600),
+        supernovaTimer: safeNum(src.supernovaTimer, 0, 0, 3600),
+        polarSurgeTimer: safeNum(src.polarSurgeTimer, 0, 0, 3600),
+        slushDebuffTimer: safeNum(src.slushDebuffTimer, 0, 0, 3600),
         goldenFishTimer: safeNum(src.goldenFishTimer, 0, 0, 3600),
+        paradeBoostTimer: safeNum(src.paradeBoostTimer, 0, 0, 3600),
         muted: typeof src.muted === 'boolean' ? src.muted : false,
         masterVolume: safeNum(src.masterVolume, 0.85, 0, 1),
         sfxVolume: safeNum(src.sfxVolume, 0.9, 0, 1),
@@ -501,21 +506,58 @@
         highestDPS: safeNum(src.highestDPS, 0, 0, maxSafe),
         weatherIndex: safeInt(src.weatherIndex, 0, 0, weatherCount - 1),
         weatherTimer: safeNum(src.weatherTimer, weatherCycleSec, 1, weatherCycleSec),
-        auroraEventTimer: (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer > 0)
-          ? safeNum(
-              src.auroraEventTimer,
-              Economy && Economy.calculateAuroraIntervalSec ? Economy.calculateAuroraIntervalSec(tech.aurora_coils) : 540,
-              1,
-              Economy && Economy.calculateAuroraIntervalSec ? Economy.calculateAuroraIntervalSec(tech.aurora_coils) : 540
-            )
-          : null,
+        pendingAuroraBlessing: Boolean(
+          src.pendingAuroraBlessing ||
+          (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer <= 0)
+        ),
+        auroraEventTimer: (() => {
+          const maxAurora = (Economy && Economy.calculateAuroraIntervalSec)
+            ? Economy.calculateAuroraIntervalSec(tech.aurora_coils, totalRebirths)
+            : 540;
+          if (src.pendingAuroraBlessing || (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer <= 0)) {
+            return 0;
+          }
+          if (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer > 0) {
+            return safeNum(src.auroraEventTimer, maxAurora, 1, maxAurora);
+          }
+          return null;
+        })(),
         paradeCountdownSec: (typeof src.paradeCountdownSec === 'number' && Number.isFinite(src.paradeCountdownSec) && src.paradeCountdownSec > 0)
           ? safeNum(src.paradeCountdownSec, 900, 1, 900)
           : null,
+        hotspotHoleId: (
+          typeof src.hotspotHoleId === 'number' &&
+          Number.isInteger(src.hotspotHoleId) &&
+          src.hotspotHoleId >= 1 &&
+          src.hotspotHoleId <= fishingHolesUnlocked &&
+          safeNum(src.hotspotActiveTimer, 0, 0, 60) > 0
+        ) ? src.hotspotHoleId : null,
+        hotspotActiveTimer: (
+          typeof src.hotspotHoleId === 'number' &&
+          Number.isInteger(src.hotspotHoleId) &&
+          src.hotspotHoleId >= 1 &&
+          src.hotspotHoleId <= fishingHolesUnlocked
+        ) ? safeNum(src.hotspotActiveTimer, 0, 0, 60) : 0,
+        hotspotSurgeTimer: (
+          typeof src.hotspotHoleId === 'number' &&
+          Number.isInteger(src.hotspotHoleId) &&
+          src.hotspotHoleId >= 1 &&
+          src.hotspotHoleId <= fishingHolesUnlocked &&
+          safeNum(src.hotspotActiveTimer, 0, 0, 60) > 0
+        ) ? safeNum(src.hotspotSurgeTimer, 0, 0, 60) : 0,
         hotspotCooldownTimer: (typeof src.hotspotCooldownTimer === 'number' && Number.isFinite(src.hotspotCooldownTimer) && src.hotspotCooldownTimer > 0)
           ? safeNum(src.hotspotCooldownTimer, 360, 1, 420)
           : null,
         hotspotRotationEpoch: safeInt(src.hotspotRotationEpoch, 0, 0, 1e9),
+        goldenFishCooldownSec: (typeof src.goldenFishCooldownSec === 'number' && Number.isFinite(src.goldenFishCooldownSec) && src.goldenFishCooldownSec > 0)
+          ? safeNum(src.goldenFishCooldownSec, 360, 1, 900)
+          : null,
+        skyStarCooldownSec: (typeof src.skyStarCooldownSec === 'number' && Number.isFinite(src.skyStarCooldownSec) && src.skyStarCooldownSec > 0)
+          ? safeNum(src.skyStarCooldownSec, 180, 1, 600)
+          : null,
+        skyKrillCooldownSec: (typeof src.skyKrillCooldownSec === 'number' && Number.isFinite(src.skyKrillCooldownSec) && src.skyKrillCooldownSec > 0)
+          ? safeNum(src.skyKrillCooldownSec, 240, 1, 600)
+          : null,
         speechLog,
         speechLogExpanded,
         lastColonySpeechEndedAt: safeNum(src.lastColonySpeechEndedAt, 0, 0, safeNow),

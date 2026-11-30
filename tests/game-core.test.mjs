@@ -2285,5 +2285,204 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.ok(v286Checks.bonusTap5Target > v286Checks.bonusTap1Target * 4, 'Bonus action goals must grow exponentially');
   assert.ok(v286Checks.bonusTap13Target > v286Checks.bonusTap5Target * 10, 'Bonus action goals must not be capped at 5x');
   assert.equal(v286Checks.toastIconVal, '');
+
+  // 9. Aurora Perks end-to-end delivery, Stats tab zero-NaN perk multipliers, and ALL event timers paused when closed
+  const auroraAndClockChecks = vm.runInContext(`
+    // Reset clean foreground state
+    if (typeof window.onAndroidAppResumed === 'function') window.onAndroidAppResumed();
+    launchSplash.isActive = false;
+    state.pendingOfflineFish = 0;
+    document.getElementById('offline-modal').style.display = 'none';
+    document.getElementById('whats-new-modal').style.display = 'none';
+    document.getElementById('lore-popup-modal').style.display = 'none';
+    state.collectedPerks = [];
+    state.recalculatePerkMultipliers();
+    state.totalAuroraBlessingsClaimed = 0;
+
+    // A. Trigger Aurora Perk when timer reaches 0 (must hold pendingAuroraBlessing until claimed)
+    state.auroraEventTimer = 0.05;
+    state.pendingAuroraBlessing = false;
+    state.isAuroraAlertActive = false;
+    state.isAuroraModalOpen = false;
+    lastTime = performance.now() - 80;
+    gameLoop(performance.now());
+    const alertStarted = state.isAuroraAlertActive === true;
+    const pendingBeforeClaim = state.pendingAuroraBlessing === true;
+    const timerBeforeClaim = state.auroraEventTimer;
+
+    // Pause while 1-second alert is active: alert clock MUST NOT advance while paused
+    const alertRemBeforePause = state.auroraAlertRemainingSec;
+    window.onAndroidAppPaused();
+    lastTime = performance.now() - 100;
+    gameLoop(performance.now());
+    const alertRemAfterPausedTick = state.auroraAlertRemainingSec;
+    const modalOpenedWhilePaused = state.isAuroraModalOpen;
+
+    // Resume and finish 1-second alert in gameLoop -> modal opens with 3 cards
+    window.onAndroidAppResumed();
+    for (let i = 0; i < 15 && !state.isAuroraModalOpen; i++) {
+      lastTime = performance.now() - 100;
+      gameLoop(performance.now());
+    }
+    const modalOpenedAfterResume = state.isAuroraModalOpen;
+    const rolledCount = Array.isArray(state.currentAuroraCards) ? state.currentAuroraCards.length : 0;
+
+    // Claim perk #0 -> granted, collectedPerks grows, auroraEventTimer resets ONLY after claim
+    const claimedCard = state.currentAuroraCards[0];
+    selectAuroraPerk(0, false);
+    const claimedCountAfter = state.totalAuroraBlessingsClaimed;
+    const collectedLenAfter = state.collectedPerks.length;
+    const pendingAfterClaim = state.pendingAuroraBlessing;
+    const timerAfterClaim = state.auroraEventTimer;
+
+    // Stats tab Perk Bonus Multipliers must have ZERO NaN%
+    state.diveSpeedMult = 1.25;
+    state.clickMult = 1.40;
+    state.currentTab = 'stats';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const statsPerkHtml = document.getElementById('sheet-content-container').children.map(c => c.innerHTML).join('\\n');
+
+    // B. Pause ALL event timers while app is closed (backgrounded AND across multi-hour cold reload)
+    state.auroraEventTimer = 213;
+    state.pendingAuroraBlessing = false;
+    state.weatherIndex = 1;
+    state.weatherTimer = 142;
+    state.frenzyTimer = 22;
+    state.supernovaTimer = 19;
+    state.polarSurgeTimer = 27;
+    state.slushDebuffTimer = 11;
+    state.goldenFishTimer = 85;
+    state.paradeBoostTimer = 41;
+    state.hotspotHoleId = 2;
+    state.hotspotActiveTimer = 18;
+    state.hotspotSurgeTimer = 12;
+    state.hotspotCooldownTimer = 250;
+    paradeController.countdownSec = 412;
+    nextGoldenFishCooldown = 195;
+    skyEventController.starCooldownSec = 88;
+    skyEventController.krillCooldownSec = 133;
+
+    // While paused, ticking gameLoop must NOT change ANY event timer
+    window.onAndroidAppPaused();
+    lastTime = performance.now() - 100;
+    gameLoop(performance.now());
+    const pausedTickSnapshot = {
+      aurora: state.auroraEventTimer,
+      weather: state.weatherTimer,
+      frenzy: state.frenzyTimer,
+      supernova: state.supernovaTimer,
+      polarSurge: state.polarSurgeTimer,
+      slush: state.slushDebuffTimer,
+      goldenFish: state.goldenFishTimer,
+      paradeBoost: state.paradeBoostTimer,
+      hotspotActive: state.hotspotActiveTimer,
+      hotspotSurge: state.hotspotSurgeTimer,
+      paradeCd: paradeController.countdownSec,
+      goldenFishCd: nextGoldenFishCooldown,
+      skyStarCd: skyEventController.starCooldownSec,
+      skyKrillCd: skyEventController.krillCooldownSec
+    };
+
+    // Simulate closing the app for 4 hours and reloading via state.load()
+    const payload = state.buildSavePayload();
+    payload.lastSaveTime = Date.now() - (4 * 3600 * 1000);
+    localStorage.setItem('PENGUIN_GLACIAL_SAVE', JSON.stringify(payload));
+    localStorage.setItem('PENGUIN_GLACIAL_SAVE_BACKUP', JSON.stringify(payload));
+    state.load();
+    const after4hReloadSnapshot = {
+      aurora: state.auroraEventTimer,
+      weatherIndex: state.weatherIndex,
+      weatherTimer: state.weatherTimer,
+      frenzy: state.frenzyTimer,
+      supernova: state.supernovaTimer,
+      polarSurge: state.polarSurgeTimer,
+      slush: state.slushDebuffTimer,
+      goldenFish: state.goldenFishTimer,
+      paradeBoost: state.paradeBoostTimer,
+      hotspotHoleId: state.hotspotHoleId,
+      hotspotActive: state.hotspotActiveTimer,
+      hotspotSurge: state.hotspotSurgeTimer,
+      paradeCd: paradeController.countdownSec,
+      goldenFishCd: nextGoldenFishCooldown,
+      skyStarCd: skyEventController.starCooldownSec,
+      skyKrillCd: skyEventController.krillCooldownSec
+    };
+
+    ({
+      alertStarted,
+      pendingBeforeClaim,
+      timerBeforeClaim,
+      alertRemBeforePause,
+      alertRemAfterPausedTick,
+      modalOpenedWhilePaused,
+      modalOpenedAfterResume,
+      rolledCount,
+      claimedCardName: claimedCard ? claimedCard.name : '',
+      claimedCountAfter,
+      collectedLenAfter,
+      pendingAfterClaim,
+      timerAfterClaim,
+      statsPerkHtml,
+      pausedTickSnapshot,
+      after4hReloadSnapshot
+    });
+  `, ctx);
+
+  assert.equal(auroraAndClockChecks.alertStarted, true, 'Aurora alert must start when timer reaches 0');
+  assert.equal(auroraAndClockChecks.pendingBeforeClaim, true, 'pendingAuroraBlessing must stay true until claimed');
+  assert.equal(auroraAndClockChecks.timerBeforeClaim, 0, 'auroraEventTimer must NOT reset before perk is claimed');
+  assert.equal(auroraAndClockChecks.alertRemAfterPausedTick, auroraAndClockChecks.alertRemBeforePause, '1s Aurora alert must pause when app is closed/backgrounded');
+  assert.equal(auroraAndClockChecks.modalOpenedWhilePaused, false, 'Aurora modal must not open while app is paused');
+  assert.equal(auroraAndClockChecks.modalOpenedAfterResume, true, 'Aurora modal must open once resumed');
+  assert.equal(auroraAndClockChecks.rolledCount, 3, 'Aurora modal must roll 3 perk cards');
+  assert.equal(auroraAndClockChecks.claimedCountAfter, 1);
+  assert.equal(auroraAndClockChecks.collectedLenAfter, 1);
+  assert.equal(auroraAndClockChecks.pendingAfterClaim, false);
+  assert.ok(auroraAndClockChecks.timerAfterClaim >= 360, 'auroraEventTimer resets only after perk is claimed');
+  assert.doesNotMatch(auroraAndClockChecks.statsPerkHtml, /NaN%/, 'Stats tab Perk Bonus Multipliers must never display NaN%');
+  assert.match(auroraAndClockChecks.statsPerkHtml, /\+25%/);
+  assert.match(auroraAndClockChecks.statsPerkHtml, /\+40%/);
+
+  // Every event timer must remain frozen while paused
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.aurora, 213);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.weather, 142);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.frenzy, 22);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.supernova, 19);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.polarSurge, 27);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.slush, 11);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.goldenFish, 85);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.paradeBoost, 41);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.hotspotActive, 18);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.hotspotSurge, 12);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.paradeCd, 412);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.goldenFishCd, 195);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.skyStarCd, 88);
+  assert.equal(auroraAndClockChecks.pausedTickSnapshot.skyKrillCd, 133);
+
+  // Every event timer must stay paused & restored after a 4-hour close/relaunch
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.aurora, 213);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.weatherIndex, 1);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.weatherTimer, 142);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.frenzy, 22);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.supernova, 19);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.polarSurge, 27);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.slush, 11);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.goldenFish, 85);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.paradeBoost, 41);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.hotspotHoleId, 2);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.hotspotActive, 18);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.hotspotSurge, 12);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.paradeCd, 412);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.goldenFishCd, 195);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.skyStarCd, 88);
+  assert.equal(auroraAndClockChecks.after4hReloadSnapshot.skyKrillCd, 133);
+
+  // Trivial perk rarity is preserved through SaveSystem sanitization
+  const sanitizedTrivial = SaveSystem.sanitizeSaveData({
+    collectedPerks: [{ id: 't_pebble', name: 'Chilly Pebble', rarity: 'trivial', count: 2 }]
+  }, {}, Date.now());
+  assert.equal(sanitizedTrivial.data.collectedPerks[0].rarity, 'trivial');
 });
+
 

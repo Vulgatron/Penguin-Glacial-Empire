@@ -322,17 +322,44 @@ class MainActivity : ComponentActivity() {
     }
   }
 
-  private fun requestImmediateSaveFlush() {
-    runCatching {
-      val activeWebView = webView
-      if (activeWebView != null && !isDestroyed) {
-        activeWebView.evaluateJavascript(
-          "if (typeof window.flushGameSaveNow === 'function') { window.flushGameSaveNow(); } else if (typeof state !== 'undefined' && state.save) { state.save({ immediate: true, sync: true }); }",
-          null
-        )
-      }
+  private var isActivityPaused: Boolean = false
+
+  private fun requestImmediateSaveFlush(pauseJsTimers: Boolean = false, onFlushed: (() -> Unit)? = null) {
+    val activeWebView = webView
+    val jsCall = if (pauseJsTimers) {
+      "if (typeof window.onAndroidAppPaused === 'function') { window.onAndroidAppPaused(); } else if (typeof window.flushGameSaveNow === 'function') { window.flushGameSaveNow(); }"
+    } else {
+      "if (typeof window.flushGameSaveNow === 'function') { window.flushGameSaveNow(); } else if (typeof state !== 'undefined' && state.save) { state.save({ immediate: true, sync: true }); }"
     }
-    storageManager.flush(1500L)
+    if (activeWebView != null && !isDestroyed) {
+      var callbackFired = false
+      runCatching {
+        activeWebView.evaluateJavascript(jsCall) {
+          if (!callbackFired) {
+            callbackFired = true
+            storageManager.flush(1500L)
+            onFlushed?.invoke()
+          }
+        }
+      }.onFailure {
+        storageManager.flush(1500L)
+        onFlushed?.invoke()
+      }
+      if (onFlushed != null) {
+        activeWebView.postDelayed({
+          if (!callbackFired) {
+            callbackFired = true
+            storageManager.flush(1500L)
+            onFlushed.invoke()
+          }
+        }, 160L)
+      } else {
+        storageManager.flush(1500L)
+      }
+    } else {
+      storageManager.flush(1500L)
+      onFlushed?.invoke()
+    }
   }
 
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -429,25 +456,39 @@ class MainActivity : ComponentActivity() {
 
   override fun onPause() {
     super.onPause()
-    requestImmediateSaveFlush()
-    webView?.onPause()
+    isActivityPaused = true
+    requestImmediateSaveFlush(pauseJsTimers = true) {
+      if (isActivityPaused && !isDestroyed) {
+        webView?.onPause()
+      }
+    }
   }
 
   override fun onStop() {
     super.onStop()
-    requestImmediateSaveFlush()
+    isActivityPaused = true
+    requestImmediateSaveFlush(pauseJsTimers = true)
+    webView?.onPause()
   }
 
   override fun onResume() {
     super.onResume()
+    isActivityPaused = false
     webView?.let { active ->
       active.onResume()
+      runCatching {
+        active.evaluateJavascript(
+          "if (typeof window.onAndroidAppResumed === 'function') { window.onAndroidAppResumed(); }",
+          null
+        )
+      }
       active.post { notifySurfaceReady(active) }
     }
   }
 
   override fun onDestroy() {
-    requestImmediateSaveFlush()
+    isActivityPaused = true
+    requestImmediateSaveFlush(pauseJsTimers = true)
     storageManager.shutdown()
     webView?.removeJavascriptInterface("AndroidBridge")
     webView?.destroy()

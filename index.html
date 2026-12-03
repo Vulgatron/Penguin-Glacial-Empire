@@ -1892,7 +1892,7 @@
           pendingAuroraBlessing: Boolean(this.pendingAuroraBlessing || this.isAuroraAlertActive || this.isAuroraModalOpen || (Number.isFinite(this.auroraEventTimer) && this.auroraEventTimer <= 0)),
           auroraEventTimer: (this.pendingAuroraBlessing || this.isAuroraAlertActive || this.isAuroraModalOpen || (Number.isFinite(this.auroraEventTimer) && this.auroraEventTimer <= 0))
             ? 0
-            : Math.max(1, Math.min(this.auroraEventInterval || 540, Math.ceil(Number(this.auroraEventTimer) || (this.auroraEventInterval || 540)))),
+            : Math.max(0.1, Math.min(this.auroraEventInterval || 540, Math.round((Number(this.auroraEventTimer) || (this.auroraEventInterval || 540)) * 10) / 10)),
           paradeCountdownSec: (typeof paradeController !== 'undefined' && paradeController && Number.isFinite(paradeController.countdownSec) && paradeController.countdownSec > 0)
             ? Math.max(1, Math.min(paradeController.intervalSec || 900, Math.ceil(paradeController.countdownSec)))
             : (Number.isFinite(this.savedParadeCountdownSec) && this.savedParadeCountdownSec > 0 ? Math.max(1, Math.min(900, Math.ceil(this.savedParadeCountdownSec))) : null),
@@ -2250,7 +2250,7 @@
           if (this.pendingAuroraBlessing) {
             this.auroraEventTimer = 0;
           } else if (typeof data.auroraEventTimer === 'number' && Number.isFinite(data.auroraEventTimer) && data.auroraEventTimer > 0) {
-            this.auroraEventTimer = Math.max(1, Math.min(this.auroraEventInterval, data.auroraEventTimer));
+            this.auroraEventTimer = Math.max(0.1, Math.min(this.auroraEventInterval, data.auroraEventTimer));
           } else {
             this.auroraEventTimer = this.auroraEventInterval;
           }
@@ -4090,9 +4090,20 @@
           if (typeof updateMilestoneBarUI === 'function') updateMilestoneBarUI();
         }
 
-        const isOfflineOrWhatsNewBlocking = (typeof isModalBlockingAurora === 'function') && isModalBlockingAurora();
         const isSplashActiveNow = typeof launchSplash !== 'undefined' && launchSplash && launchSplash.isActive;
         const isAppPausedNow = typeof isAppClockPaused === 'function' ? isAppClockPaused() : (typeof document !== 'undefined' && document.hidden);
+        if (!isSplashActiveNow && !isAppPausedNow && Math.floor(state.pendingOfflineFish || 0) > 0) {
+          const offlineModalNow = document.getElementById('offline-modal');
+          if (offlineModalNow && offlineModalNow.style.display !== 'flex') showOfflineModal(0);
+        }
+        const isOfflineOrWhatsNewBlocking = (typeof isModalBlockingAurora === 'function') && isModalBlockingAurora();
+        if (state.isAuroraModalOpen) {
+          const auroraElNow = document.getElementById('aurora-modal');
+          if ((auroraElNow && !auroraElNow.classList.contains('open')) || !Array.isArray(state.currentAuroraCards) || state.currentAuroraCards.length === 0) {
+            state.isAuroraModalOpen = false;
+            state.pendingAuroraBlessing = true;
+          }
+        }
 
         // Pause ALL timed event boosts when the game is closed/backgrounded or loading splash is active
         if (!isAppPausedNow && !isSplashActiveNow) {
@@ -4128,10 +4139,11 @@
             state.auroraEventTimer = Math.max(0, state.auroraEventTimer - dt);
           }
 
+          const formattedAuroraCd = formatWeatherCountdown(state.auroraEventTimer);
           const countdownEl = document.getElementById('aurora-countdown');
-          if (countdownEl) {
-            countdownEl.textContent = formatWeatherCountdown(state.auroraEventTimer);
-          }
+          if (countdownEl) countdownEl.textContent = formattedAuroraCd;
+          const statsAuroraCdEl = document.getElementById('stats-next-aurora-countdown');
+          if (statsAuroraCdEl) statsAuroraCdEl.textContent = (state.pendingAuroraBlessing || state.auroraEventTimer <= 0) ? 'Arriving!' : formattedAuroraCd;
 
           if (state.pendingAuroraBlessing || state.auroraEventTimer <= 0) {
             state.auroraEventTimer = 0;
@@ -5451,7 +5463,7 @@
         (rebirthModal && rebirthModal.style.display === 'flex') ||
         (loreModal && loreModal.style.display === 'flex') ||
         (typeof prestigeCutscene !== 'undefined' && prestigeCutscene && prestigeCutscene.isActive) ||
-        (typeof state !== 'undefined' && state.pendingOfflineFish > 0)
+        (typeof state !== 'undefined' && Math.floor(state.pendingOfflineFish || 0) > 0)
       );
     }
 
@@ -7703,7 +7715,7 @@
           <div class="stat-section-header-row">
             <div>
               <div class="stat-section-title" style="margin: 0;">✨ Aurora Perks (${collectedPerksList.length})</div>
-              <div class="stat-section-subtitle">🛡️ Legendary &amp; Mythic perks survive Rebirth; all others reset.</div>
+              <div class="stat-section-subtitle">Next Blessing: <strong id="stats-next-aurora-countdown" style="color: #7dd3fc;">${(state.pendingAuroraBlessing || (state.auroraEventTimer || 0) <= 0) ? 'Arriving!' : formatWeatherCountdown(state.auroraEventTimer)}</strong> • Legendary &amp; Mythic survive Rebirth.</div>
             </div>
             <div class="achievements-pct-pill" style="color: ${preservedPerksCount > 0 ? '#fbbf24' : '#38bdf8'}; border-color: ${preservedPerksCount > 0 ? 'rgba(251,191,36,0.4)' : 'rgba(56,189,248,0.4)'}; background: ${preservedPerksCount > 0 ? 'rgba(251,191,36,0.15)' : 'rgba(56,189,248,0.15)'};">
               ${preservedPerksCount} Preserved on Rebirth
@@ -8601,23 +8613,76 @@
       }
     });
 
+    let backgroundedAt = null;
+    let androidActivityPaused = false;
+    let pageHiddenPaused = false;
+    function isAppClockPaused() {
+      return Boolean((typeof document !== 'undefined' && document.hidden) || androidActivityPaused || pageHiddenPaused);
+    }
+
+    function handleAppSessionPause(source = 'visibility') {
+      if (source === 'android') androidActivityPaused = true;
+      else if (source === 'pagehide') pageHiddenPaused = true;
+      if (!backgroundedAt) backgroundedAt = Date.now();
+      if (typeof sound !== 'undefined' && sound.setBackgrounded) sound.setBackgrounded(true);
+      if (typeof state !== 'undefined' && state && state.isAuroraModalOpen && typeof updateAuroraTimerUI === 'function') updateAuroraTimerUI();
+      if (typeof window.flushGameSaveNow === 'function') window.flushGameSaveNow();
+    }
+
+    function handleAppSessionResume(source = 'visibility') {
+      const isDocHidden = typeof document !== 'undefined' && Boolean(document.hidden);
+      if (source === 'android') {
+        androidActivityPaused = false;
+        pageHiddenPaused = false;
+      } else if (!isDocHidden) {
+        androidActivityPaused = false;
+        pageHiddenPaused = false;
+      }
+      if (isDocHidden) return;
+      const hadPause = backgroundedAt !== null;
+      lastTime = performance.now();
+      lastAutoSavePerfNow = lastTime;
+      if (gameInitialized) {
+        resizeCanvas(true);
+        forceRenderFrameNow();
+      }
+      if (typeof sound !== 'undefined' && sound.setBackgrounded) sound.setBackgrounded(false);
+      if (typeof dailyManager !== 'undefined' && dailyManager.checkDailyReset) dailyManager.checkDailyReset();
+      if (typeof state !== 'undefined' && state.isAuroraModalOpen && typeof updateAuroraTimerUI === 'function') updateAuroraTimerUI();
+      if (hadPause && typeof state !== 'undefined') {
+        const resumeNow = Date.now();
+        const awayStart = backgroundedAt || state.lastSaveTime;
+        backgroundedAt = null;
+        if (awayStart) {
+          state.calculateDPS();
+          const offlineBaseDps = state.calculatePersistentOfflineDPS();
+          const offlineRes = CoreEconomy
+            ? CoreEconomy.calculateOfflineEarnings({ dps: offlineBaseDps, lastSaveTimeMs: awayStart, nowMs: resumeNow })
+            : { earned: ((resumeNow - awayStart) / 1000 > 10) ? Math.floor(offlineBaseDps * Math.min(86400, (resumeNow - awayStart) / 1000) * 0.35) : 0, rawElapsedSec: (resumeNow - awayStart) / 1000, clockMovedBackward: resumeNow < awayStart };
+          if (offlineRes.earned > 0) {
+            state.lastOfflineBreakdownMeta = { rawElapsedSec: offlineRes.rawElapsedSec || 0, effectiveSec: offlineRes.effectiveSec || 0, capped: Boolean(offlineRes.capped) };
+            showOfflineModal(offlineRes.earned);
+          }
+          state.lastSaveTime = resumeNow;
+          syncProgressiveTabs(false);
+          updateMilestoneBarUI();
+          state.save({ immediate: true });
+        }
+        if (Math.floor(state.pendingOfflineFish || 0) > 0) showOfflineModal(0);
+      }
+    }
+
     function init() {
       if (gameInitialized) return;
       gameInitialized = true;
       resizeCanvas(true);
       setupUIEvents();
-      try {
-        state.load();
-      } catch (e) {
-        console.warn('Init load fallback:', e);
-      }
+      try { state.load(); } catch (e) { console.warn('Init load fallback:', e); }
       applyAccessibilityPreferences();
       try {
         if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
           const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-          if (motionQuery && typeof motionQuery.addEventListener === 'function') {
-            motionQuery.addEventListener('change', () => applyAccessibilityPreferences());
-          }
+          if (motionQuery && typeof motionQuery.addEventListener === 'function') motionQuery.addEventListener('change', () => applyAccessibilityPreferences());
         }
       } catch (_) {}
       syncActiveFishingHoles(state.fishingHolesUnlocked);
@@ -8641,10 +8706,11 @@
         () => {
           resizeCanvas(true);
           forceRenderFrameNow();
-          if (state && state.pendingOfflineFish > 0) {
+          if (state && Math.floor(state.pendingOfflineFish || 0) > 0) {
             const offlineModal = document.getElementById('offline-modal');
             const claimBtn = document.getElementById('offline-claim-btn');
-            if (offlineModal && offlineModal.style.display === 'flex' && typeof activateModalFocusTrap === 'function') activateModalFocusTrap(offlineModal, claimBtn);
+            if (offlineModal && offlineModal.style.display !== 'flex') showOfflineModal(0);
+            else if (offlineModal && offlineModal.style.display === 'flex' && typeof activateModalFocusTrap === 'function') activateModalFocusTrap(offlineModal, claimBtn);
             else if (claimBtn && typeof claimBtn.focus === 'function') { try { claimBtn.focus({ preventScroll: true }); } catch (_) {} }
           } else {
             const whatsNewModal = document.getElementById('whats-new-modal');
@@ -8660,7 +8726,7 @@
         function onBeforeFadeOut() {
           resizeCanvas(true);
           forceRenderFrameNow();
-          if (state && state.pendingOfflineFish > 0) showOfflineModal(0, { allowUnderSplash: true });
+          if (state && Math.floor(state.pendingOfflineFish || 0) > 0) showOfflineModal(0, { allowUnderSplash: true });
           else maybeShowWhatsNewModal(false, { allowUnderSplash: true });
         },
         { version: (typeof APP_VERSION === 'string' && APP_VERSION) ? APP_VERSION : '2.8.6' }
@@ -8673,58 +8739,18 @@
     if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', init);
     else init();
 
-    let backgroundedAt = null;
-    let appLifecyclePaused = false;
-    function isAppClockPaused() { return Boolean(appLifecyclePaused || (typeof document !== 'undefined' && document.hidden)); }
-
-    function handleAppSessionPause() {
-      appLifecyclePaused = true;
-      if (!backgroundedAt) backgroundedAt = Date.now();
-      if (typeof sound !== 'undefined' && sound.setBackgrounded) sound.setBackgrounded(true);
-      if (typeof state !== 'undefined' && state && state.isAuroraModalOpen && typeof updateAuroraTimerUI === 'function') updateAuroraTimerUI();
-      if (typeof window.flushGameSaveNow === 'function') window.flushGameSaveNow();
-    }
-
-    function handleAppSessionResume() {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      const hadPause = appLifecyclePaused || backgroundedAt !== null;
-      appLifecyclePaused = false;
-      lastTime = performance.now();
-      lastAutoSavePerfNow = lastTime;
-      resizeCanvas(true);
-      forceRenderFrameNow();
-      if (typeof sound !== 'undefined' && sound.setBackgrounded) sound.setBackgrounded(false);
-      if (typeof dailyManager !== 'undefined' && dailyManager.checkDailyReset) dailyManager.checkDailyReset();
-      if (typeof state !== 'undefined' && state.isAuroraModalOpen && typeof updateAuroraTimerUI === 'function') updateAuroraTimerUI();
-      if (hadPause && typeof state !== 'undefined') {
-        const resumeNow = Date.now();
-        const awayStart = backgroundedAt || state.lastSaveTime;
-        backgroundedAt = null;
-        if (awayStart) {
-          state.calculateDPS();
-          const offlineBaseDps = state.calculatePersistentOfflineDPS();
-          const offlineRes = CoreEconomy
-            ? CoreEconomy.calculateOfflineEarnings({ dps: offlineBaseDps, lastSaveTimeMs: awayStart, nowMs: resumeNow })
-            : { earned: ((resumeNow - awayStart) / 1000 > 10) ? Math.floor(offlineBaseDps * Math.min(86400, (resumeNow - awayStart) / 1000) * 0.35) : 0, rawElapsedSec: (resumeNow - awayStart) / 1000, clockMovedBackward: resumeNow < awayStart };
-          if (offlineRes.earned > 0) {
-            state.lastOfflineBreakdownMeta = { rawElapsedSec: offlineRes.rawElapsedSec || 0, effectiveSec: offlineRes.effectiveSec || 0, capped: Boolean(offlineRes.capped) };
-            showOfflineModal(offlineRes.earned);
-          }
-          state.lastSaveTime = resumeNow;
-          syncProgressiveTabs(false);
-          updateMilestoneBarUI();
-          state.save({ immediate: true });
-        }
-        if (state.pendingOfflineFish > 0) showOfflineModal(0);
-      }
-    }
-
-    window.onAndroidAppPaused = handleAppSessionPause;
-    window.onAndroidAppResumed = handleAppSessionResume;
-    window.addEventListener('visibilitychange', () => { if (document.hidden) handleAppSessionPause(); else handleAppSessionResume(); });
-    window.addEventListener('pagehide', () => handleAppSessionPause());
-    window.addEventListener('beforeunload', () => handleAppSessionPause());
-    window.addEventListener('touchstart', () => { if (typeof sound !== 'undefined' && sound.init) sound.init(); }, { passive: true, once: true });
+    window.onAndroidAppPaused = () => handleAppSessionPause('android');
+    window.onAndroidAppResumed = () => handleAppSessionResume('android');
+    window.addEventListener('visibilitychange', () => { if (document.hidden) handleAppSessionPause('visibility'); else handleAppSessionResume('visibility'); });
+    window.addEventListener('pagehide', () => handleAppSessionPause('pagehide'));
+    window.addEventListener('pageshow', () => handleAppSessionResume('pageshow'));
+    window.addEventListener('focus', () => { if (!document.hidden && (androidActivityPaused || pageHiddenPaused || backgroundedAt !== null)) handleAppSessionResume('focus'); });
+    window.addEventListener('beforeunload', () => handleAppSessionPause('pagehide'));
+    window.addEventListener('pointerdown', () => { if (!document.hidden && (androidActivityPaused || pageHiddenPaused)) handleAppSessionResume('interaction'); }, { passive: true });
+    window.addEventListener('touchstart', () => {
+      if (typeof sound !== 'undefined' && sound.init) sound.init();
+      if (!document.hidden && (androidActivityPaused || pageHiddenPaused)) handleAppSessionResume('interaction');
+    }, { passive: true });
 
     const isHostedWebForSw = (!window.AndroidBridge && window.location.hostname !== 'appassets.androidplatform.net' && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'));
     window.flushPendingSwReload = function() { return false; };

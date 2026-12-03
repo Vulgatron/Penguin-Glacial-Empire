@@ -518,7 +518,7 @@
             return 0;
           }
           if (typeof src.auroraEventTimer === 'number' && Number.isFinite(src.auroraEventTimer) && src.auroraEventTimer > 0) {
-            return safeNum(src.auroraEventTimer, maxAurora, 1, maxAurora);
+            return safeNum(src.auroraEventTimer, maxAurora, 0.1, maxAurora);
           }
           return null;
         })(),

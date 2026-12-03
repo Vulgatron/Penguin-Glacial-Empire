@@ -323,6 +323,7 @@ class MainActivity : ComponentActivity() {
   }
 
   private var isActivityPaused: Boolean = false
+  private var hasFlushedPauseSave: Boolean = false
 
   private fun requestImmediateSaveFlush(pauseJsTimers: Boolean = false, onFlushed: (() -> Unit)? = null) {
     val activeWebView = webView
@@ -457,6 +458,7 @@ class MainActivity : ComponentActivity() {
   override fun onPause() {
     super.onPause()
     isActivityPaused = true
+    hasFlushedPauseSave = true
     requestImmediateSaveFlush(pauseJsTimers = true) {
       if (isActivityPaused && !isDestroyed) {
         webView?.onPause()
@@ -467,28 +469,43 @@ class MainActivity : ComponentActivity() {
   override fun onStop() {
     super.onStop()
     isActivityPaused = true
-    requestImmediateSaveFlush(pauseJsTimers = true)
-    webView?.onPause()
+    if (!hasFlushedPauseSave) {
+      hasFlushedPauseSave = true
+      requestImmediateSaveFlush(pauseJsTimers = true) {
+        if (isActivityPaused && !isDestroyed) {
+          webView?.onPause()
+        }
+      }
+    } else {
+      storageManager.flush(1500L)
+      webView?.onPause()
+    }
   }
 
   override fun onResume() {
     super.onResume()
     isActivityPaused = false
+    hasFlushedPauseSave = false
     webView?.let { active ->
       active.onResume()
-      runCatching {
-        active.evaluateJavascript(
-          "if (typeof window.onAndroidAppResumed === 'function') { window.onAndroidAppResumed(); }",
-          null
-        )
+      val resumeJs = "if (typeof window.onAndroidAppResumed === 'function') { window.onAndroidAppResumed(); }"
+      runCatching { active.evaluateJavascript(resumeJs, null) }
+      active.post {
+        if (!isActivityPaused && !isDestroyed) {
+          runCatching { active.evaluateJavascript(resumeJs, null) }
+          notifySurfaceReady(active)
+        }
       }
-      active.post { notifySurfaceReady(active) }
     }
   }
 
   override fun onDestroy() {
     isActivityPaused = true
-    requestImmediateSaveFlush(pauseJsTimers = true)
+    if (!hasFlushedPauseSave) {
+      requestImmediateSaveFlush(pauseJsTimers = true)
+    } else {
+      storageManager.flush(1500L)
+    }
     storageManager.shutdown()
     webView?.removeJavascriptInterface("AndroidBridge")
     webView?.destroy()

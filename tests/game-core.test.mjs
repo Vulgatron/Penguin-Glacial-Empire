@@ -2409,6 +2409,40 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
       skyKrillCd: skyEventController.krillCooldownSec
     };
 
+    // E. Android onResume firing while document.hidden is still true must NOT deadlock Aurora Blessing clock
+    state.pendingOfflineFish = 0;
+    const offElReset = document.getElementById('offline-modal');
+    if (offElReset) offElReset.style.display = 'none';
+    document.hidden = true;
+    window.onAndroidAppPaused();
+    // Simulate Activity.onResume() invoking onAndroidAppResumed() 1 frame before WebView flips document.hidden to false
+    window.onAndroidAppResumed();
+    document.hidden = false; // No visibilitychange emitted after WebView catches up
+    const pausedAfterAndroidResumeRace = isAppClockPaused();
+    state.auroraEventTimer = 0.05;
+    state.pendingAuroraBlessing = false;
+    state.isAuroraAlertActive = false;
+    state.isAuroraModalOpen = false;
+    lastTime = 50000;
+    gameLoop(50080);
+    const alertStartedAfterAndroidResumeRace = state.isAuroraAlertActive === true;
+    state.isAuroraAlertActive = false;
+    state.pendingAuroraBlessing = false;
+    state.auroraEventTimer = 120;
+
+    // F. Chrome pagehide -> pageshow must also unpause clocks cleanly
+    handleAppSessionPause('pagehide');
+    const pausedAfterPagehide = isAppClockPaused();
+    handleAppSessionResume('pageshow');
+    const pausedAfterPageshow = isAppClockPaused();
+
+    // G. Stats tab renders live Next Blessing countdown element
+    state.currentTab = 'stats';
+    document.getElementById('sheet-content-container').children = [];
+    updateSheetContent();
+    const flattenMockHtml = (node) => (node ? ((node.innerHTML || '') + (Array.isArray(node.children) ? node.children.map(flattenMockHtml).join('\\n') : '')) : '');
+    const statsFullHtml = flattenMockHtml(document.getElementById('sheet-content-container'));
+
     ({
       alertStarted,
       pendingBeforeClaim,
@@ -2425,7 +2459,12 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
       timerAfterClaim,
       statsPerkHtml,
       pausedTickSnapshot,
-      after4hReloadSnapshot
+      after4hReloadSnapshot,
+      pausedAfterAndroidResumeRace,
+      alertStartedAfterAndroidResumeRace,
+      pausedAfterPagehide,
+      pausedAfterPageshow,
+      statsFullHtml
     });
   `, ctx);
 
@@ -2477,6 +2516,13 @@ test('Cold-boot smoke test: index.html initializes with zero TDZ/runtime errors,
   assert.equal(auroraAndClockChecks.after4hReloadSnapshot.goldenFishCd, 195);
   assert.equal(auroraAndClockChecks.after4hReloadSnapshot.skyStarCd, 88);
   assert.equal(auroraAndClockChecks.after4hReloadSnapshot.skyKrillCd, 133);
+
+  // Android resume race & Chrome pagehide/pageshow must never deadlock Aurora Blessings
+  assert.equal(auroraAndClockChecks.pausedAfterAndroidResumeRace, false, 'Android onResume before document.hidden flips must not leave clocks paused');
+  assert.equal(auroraAndClockChecks.alertStartedAfterAndroidResumeRace, true, 'Aurora Blessing must trigger after Android resume race');
+  assert.equal(auroraAndClockChecks.pausedAfterPagehide, true);
+  assert.equal(auroraAndClockChecks.pausedAfterPageshow, false);
+  assert.match(auroraAndClockChecks.statsFullHtml, /id="stats-next-aurora-countdown"/);
 
   // Trivial perk rarity is preserved through SaveSystem sanitization
   const sanitizedTrivial = SaveSystem.sanitizeSaveData({

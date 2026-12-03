@@ -1,4 +1,4 @@
-const CACHE_NAME = 'penguin-glacial-empire-v286';
+const CACHE_NAME = 'penguin-glacial-empire-v286-r2';
 const CORE_ASSETS = [
   './',
   './index.html',
